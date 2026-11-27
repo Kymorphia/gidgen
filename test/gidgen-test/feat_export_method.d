@@ -1,5 +1,5 @@
-/// Exported methods, functions and constructors of GObjectExport classes (@gMethod, @gConstructor, @gThrows,
-/// @gNullable, @gTransfer), called from D through their C functions
+/// Exported methods, functions and constructors of DigObjectExport classes (@digMethod, @digConstructor, @digThrows,
+/// @digNullable, @digTransfer), called from D through their C functions
 module feat_export_method;
 
 import gid.core.utils : GidCallbackExceptionInfo, setCallbackExceptionHandler;
@@ -12,17 +12,17 @@ import gid.glib2.variant : Variant;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import gid.gobject2.types : GTypeEnum;
-import gid.gobject2.object : GidOwnership, GObjectExport, GObjectNamespace, GObjectSubclass, GInterfaceExport,
-  ObjectWrap, gConstructor, gidDExceptionQuark, gMethod, gNullable, gThrows, gTransfer, gVirtual;
+import gid.gobject2.object : GidOwnership, DigObjectExport, DigNamespace, DigSubclass, DigInterfaceExport,
+  ObjectWrap, digConstructor, gidDExceptionQuark, digMethod, digNullable, digThrows, digTransfer, digVirtual;
 import std.string : fromStringz, toStringz;
 import std.typecons : No;
 
-mixin GObjectNamespace!("GidgenMeth", "gidgen_meth");
+mixin DigNamespace!("GidgenMeth", "gidgen_meth");
 
 /// Exported class with exported methods
 class MethObj : ObjectWrap
 {
-  mixin GObjectExport!(null, "Obj");
+  mixin DigObjectExport!(null, "Obj");
 
   int value;
   string text;
@@ -33,58 +33,58 @@ class MethObj : ObjectWrap
   }
 
   /// gidgen_meth_obj_new_value: a constructor with a name
-  @gConstructor("value") this(int v)
+  @digConstructor("value") this(int v)
   {
     super();
     value = v;
   }
 
   /// gidgen_meth_obj_new_with_text: a static factory
-  @gConstructor static MethObj withText(string t)
+  @digConstructor static MethObj withText(string t)
   {
     auto o = new MethObj;
     o.text = t;
     return o;
   }
 
-  @gMethod int add(int a, int b)
+  @digMethod int add(int a, int b)
   {
     return value + a + b;
   }
 
-  @gMethod double scalars(bool b, byte i8, ubyte u8, short i16, ushort u16, uint u32, long i64, ulong u64, float f,
+  @digMethod double scalars(bool b, byte i8, ubyte u8, short i16, ushort u16, uint u32, long i64, ulong u64, float f,
     Color c)
   {
     return (b ? 1.0 : 0.0) + i8 + u8 + i16 + u16 + cast(double)u32 + cast(double)i64 + cast(double)u64 + f + c;
   }
 
-  @gMethod Color nextColor(Color c)
+  @digMethod Color nextColor(Color c)
   {
     return c == Color.Red ? Color.Green : Color.Blue;
   }
 
-  @gMethod string describe(@gNullable string prefix)
+  @digMethod string describe(@digNullable string prefix)
   {
     return (prefix is null ? "none" : prefix) ~ ":" ~ text;
   }
 
-  @gMethod @gNullable string maybe(bool give)
+  @digMethod @digNullable string maybe(bool give)
   {
     return give ? "given" : null;
   }
 
-  @gMethod string[] split(string s)
+  @digMethod string[] split(string s)
   {
     import std.array : split;
     return s.split(",");
   }
 
-  @gMethod int count(string[] items)
+  @digMethod int count(string[] items)
   {
     return cast(int)items.length;
   }
 
-  @gMethod void outs(int a, out int doubled, out string str, out MethObj obj, ref int counter)
+  @digMethod void outs(int a, out int doubled, out string str, out MethObj obj, ref int counter)
   {
     doubled = a * 2;
     str = "out" ~ cast(char)('0' + a);
@@ -92,22 +92,22 @@ class MethObj : ObjectWrap
     counter++;
   }
 
-  @gMethod MethObj same()
+  @digMethod MethObj same()
   {
     return this;
   }
 
-  @gMethod @gTransfer(GidOwnership.None) MethObj peek()
+  @digMethod @digTransfer(GidOwnership.None) MethObj peek()
   {
     return this;
   }
 
-  @gMethod @gNullable MethObj other(@gNullable ObjectWrap o)
+  @digMethod @digNullable MethObj other(@digNullable ObjectWrap o)
   {
     return o ? cast(MethObj)o : null;
   }
 
-  @gMethod @gThrows int fail(int code)
+  @digMethod @digThrows int fail(int code)
   {
     if (code == 1)
       throw new ErrorWrap(g_quark_from_string("gidgen-meth"), 7, "wrapped error");
@@ -118,38 +118,38 @@ class MethObj : ObjectWrap
     return 5;
   }
 
-  @gMethod @gThrows void failOut(out string s)
+  @digMethod @digThrows void failOut(out string s)
   {
     s = "set";
     throw new Exception("after out");
   }
 
-  @gMethod int failNoThrows()
+  @digMethod int failNoThrows()
   {
     throw new Exception("not reported");
   }
 
-  @gMethod @gThrows(false) int notThrowing()
+  @digMethod @digThrows(false) int notThrowing()
   {
     return 3;
   }
 
-  @gMethod("to_text") string toText()
+  @digMethod("to_text") string toText()
   {
     return "text " ~ text;
   }
 
-  @gMethod static int twice(int x)
+  @digMethod static int twice(int x)
   {
     return x * 2;
   }
 
-  @gMethod Variant echoVariant(Variant v)
+  @digMethod Variant echoVariant(Variant v)
   {
     return v;
   }
 
-  @gMethod Bytes echoBytes(Bytes b)
+  @digMethod Bytes echoBytes(Bytes b)
   {
     return b;
   }
@@ -158,7 +158,7 @@ class MethObj : ObjectWrap
 /// Exported subclass overriding an exported method: the C function of the parent calls the override
 class MethChild : MethObj
 {
-  mixin GObjectExport!(null, "Child");
+  mixin DigObjectExport!(null, "Child");
 
   override int add(int a, int b)
   {
@@ -251,7 +251,7 @@ unittest
   auto s = gidgen_meth_obj_describe(self, "p");
   assert(s.fromStringz == "p:t");
   g_free(s);
-  s = gidgen_meth_obj_describe(self, null); // @gNullable
+  s = gidgen_meth_obj_describe(self, null); // @digNullable
   assert(s.fromStringz == "none:t");
   g_free(s);
   assert(gidgen_meth_obj_maybe(self, 0) is null);
@@ -291,7 +291,7 @@ unittest
   obj = gidgen_meth_obj_same(self);
   assert(obj == self && self.refCount == refs + 1);
   g_object_unref(obj);
-  obj = gidgen_meth_obj_peek(self); // @gTransfer(GidOwnership.None)
+  obj = gidgen_meth_obj_peek(self); // @digTransfer(GidOwnership.None)
   assert(obj == self && self.refCount == refs);
 
   assert(gidgen_meth_obj_other(self, null) is null);
@@ -326,7 +326,7 @@ private void countException(Exception e, GidCallbackExceptionInfo info) nothrow
   handledExceptions++;
 }
 
-/// Exceptions: GError with @gThrows, the callback exception handler otherwise
+/// Exceptions: GError with @digThrows, the callback exception handler otherwise
 unittest
 {
   auto d = new MethObj;
@@ -386,7 +386,7 @@ unittest
   auto valid = gidgen_meth_obj_describe(self, "x");
   assert(valid !is null);
   g_free(valid);
-  assert(gidgen_meth_obj_split(self, null) is null); // Not @gNullable
+  assert(gidgen_meth_obj_split(self, null) is null); // Not @digNullable
   assert(gidgen_meth_obj_count(self, null) == 0);
   gidgen_meth_obj_outs(self, 1, null, null, null, null); // ref pointer is required
   assert(criticals == 5);
@@ -397,49 +397,49 @@ unittest
 unittest
 {
   static assert(__traits(compiles, {
-    static class Good : ObjectWrap { mixin GObjectExport!("GidgenMethGood", "A"); @gMethod int f(int a) { return a; } }
+    static class Good : ObjectWrap { mixin DigObjectExport!("GidgenMethGood", "A"); @digMethod int f(int a) { return a; } }
   }));
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "A"); @gMethod void f(int delegate() d) {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "A"); @digMethod void f(int delegate() d) {} }
   }), "Unsupported parameter type");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "B"); @gMethod int[] f() { return null; } }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "B"); @digMethod int[] f() { return null; } }
   }), "Unsupported return type");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "C"); @gMethod void f(ref string s) {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "C"); @digMethod void f(ref string s) {} }
   }), "ref string");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "D"); @gMethod private void f() {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "D"); @digMethod private void f() {} }
   }), "Not public");
   static assert(!__traits(compiles, {
     static class Bad : ObjectWrap
     {
-      mixin GObjectExport!("GidgenMethBad", "E");
-      @gMethod void f(int a) {}
-      @gMethod void f(string s) {}
+      mixin DigObjectExport!("GidgenMethBad", "E");
+      @digMethod void f(int a) {}
+      @digMethod void f(string s) {}
     }
   }), "Overloads with the same C name");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "F"); @gMethod("get_type") void f() {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "F"); @digMethod("get_type") void f() {} }
   }), "Name collision with get_type");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "G"); @gMethod("Bad-Name") void f() {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "G"); @digMethod("Bad-Name") void f() {} }
   }), "Invalid name");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectSubclass!"GidgenMethBadH"; @gMethod void f() {} }
+    static class Bad : ObjectWrap { mixin DigSubclass!"GidgenMethBadH"; @digMethod void f() {} }
   }), "Not exported");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "I"); @gConstructor void f() {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "I"); @digConstructor void f() {} }
   }), "Constructor which is not static");
   static assert(!__traits(compiles, {
-    static class Local : ObjectWrap { mixin GObjectSubclass!"GidgenMethLocal"; }
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "J"); @gMethod void f(Local l) {} }
+    static class Local : ObjectWrap { mixin DigSubclass!"GidgenMethLocal"; }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "J"); @digMethod void f(Local l) {} }
   }), "D class which is not exported");
   static assert(!__traits(compiles, {
-    interface Bad { mixin GInterfaceExport!("GidgenMethBad", "K"); @gMethod int f(); }
+    interface Bad { mixin DigInterfaceExport!("GidgenMethBad", "K"); @digMethod int f(); }
   }), "Interfaces");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenMethBad", "L"); @gMethod @gTransfer(GidOwnership.None)
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenMethBad", "L"); @digMethod @digTransfer(GidOwnership.None)
       string f() { return null; } }
-  }), "@gTransfer on a string");
+  }), "@digTransfer on a string");
 }

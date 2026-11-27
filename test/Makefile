@@ -8,7 +8,7 @@
 #                written gidgen-matrix/gidgen-matrix-support.c/.h) and a D manifest (gidgen-test/matrix_manifest.d)
 #                which drives the generic D unittest gidgen-test/matrix_test.d, as well as the gidgen definitions
 #                file test-defs/gidgenmatrix1.d
-#   GidgenExport - D shared library in export-test/ exporting GObjectExport subclasses of GidgenFeat types, used by
+#   GidgenExport - D shared library in export-test/ exporting DigObjectExport subclasses of GidgenFeat types, used by
 #                the C program export-test/export_test.c without a D main() (D runtime initialization, C threads,
 #                C created instances and their lifetime), built linked against the library and using dlopen
 #   GidgenMixer - D shared library in export-mixer/ using the GidgenExport types from another namespace
@@ -18,11 +18,12 @@
 # GLib critical warnings are made fatal (G_DEBUG=fatal-criticals) so that they fail the tests.
 #
 # Targets:
-#   run-test          Build and run the unittests, the GObjectExport C program test, and the external dependency repository test (ext-test)
-#   run-test-export   Build and run the GObjectExport C program test only
-#   run-test-gir      Write the GIRs of the GObjectExport test libraries, compile them to typelibs and use the libraries
-#                     from Python (needs g-ir-compiler and PyGObject)
-#   run-test-roundtrip Generate D bindings from the GIRs of the GObjectExport test libraries and use the libraries
+#   run-test          Build and run the unittests, the DigObjectExport C program test, and the external dependency
+#                     repository test (ext-test)
+#   run-test-export   Build and run the DigObjectExport C program test only
+#   run-test-gir      Write the GIRs of the DigObjectExport test libraries, compile them to typelibs and use the
+#                     libraries from Python (needs g-ir-compiler and PyGObject)
+#   run-test-roundtrip Generate D bindings from the GIRs of the DigObjectExport test libraries and use the libraries
 #                     through them from a D program
 #   unit-test         Run the gidgen source unittests
 #   ext-test          Test generating a child repository which depends on another repository (ext-child/)
@@ -137,7 +138,7 @@ run-test-export: export-gir
 build-test: packages/README.md $(LIBS) $(MATRIX_MANIFEST)
 	cd gidgen-test && { $(DUB) build -q --compiler=$(DC) --build=unittest > build.log 2>&1; status=$$?; \
 	  cat build.log; exit $$status; }
-	# GidSkip.Warn prints skipped members when the tests are compiled (checked when dub compiled them)
+	# DigSkip.Warn prints skipped members when the tests are compiled (checked when dub compiled them)
 	! test -s gidgen-test/build.log || grep -q '^Warning: AutoClass.callback: not exported, unsupported property type' \
 	  gidgen-test/build.log
 

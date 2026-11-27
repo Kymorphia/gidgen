@@ -1,6 +1,6 @@
 {
   "name": "gidgen-export",
-  "description": "D shared library exporting GObject types for the C program test of GObjectExport",
+  "description": "D shared library exporting GObject types for the C program test of DigObjectExport",
   "copyright": "Copyright \u00a9 2026, Kymorphia, PBC",
   "authors": [
     "Element Green <element@kymorphia.com>"
@@ -31,7 +31,7 @@
       "targetType": "executable",
       "targetName": "gidgen-export-gir",
       "versions": [
-        "GidGir"
+        "DigGir"
       ]
     }
   ]

@@ -1,5 +1,5 @@
-/// Export defaults and auto-export (GidExport, GidSkip, GObjectExportAll, @gNoExport): which members are exported
-/// without attributes, D @property accessors as GObject properties, overloads and skipped members
+/// Export defaults and auto-export (DigExportFlags, DigSkip, DigObjectExportAll, @digNoExport): which members are
+/// exported without attributes, D @property accessors as GObject properties, overloads and skipped members
 module feat_export_auto;
 
 import gid.glib2.c.functions;
@@ -7,14 +7,14 @@ import gid.glib2.c.types;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import gid.gobject2.types : GTypeEnum;
-import gid.gobject2.object : GidExport, GidSkip, GObjectExport, GObjectExportAll, GObjectNamespace, ObjectWrap,
-  gidDExceptionQuark, gMethod, gNoExport, gProperty, gSignal, gThrows, gVirtual;
+import gid.gobject2.object : DigExportFlags, DigSkip, DigObjectExport, DigObjectExportAll, DigNamespace, ObjectWrap,
+  gidDExceptionQuark, digMethod, digNoExport, digProperty, digSignal, digThrows, digVirtual;
 import gid.gobject2.dig_method : _DExportKind, _dExportMethods, _dExportSkipped;
 import std.string : fromStringz;
 import std.typecons : No;
 
 // Module defaults: methods (not functions or properties), GError for methods which can throw, skip silently
-mixin GObjectNamespace!("GidgenAuto", "gidgen_auto", GidExport.Methods | GidExport.Throws, GidSkip.Silent);
+mixin DigNamespace!("GidgenAuto", "gidgen_auto", DigExportFlags.Methods | DigExportFlags.Throws, DigSkip.Silent);
 
 /// A plain D interface: implementations are not exported as methods
 interface AutoPlain
@@ -25,7 +25,7 @@ interface AutoPlain
 /// Uses the namespace defaults
 class AutoNs : ObjectWrap, AutoPlain
 {
-  mixin GObjectExport!(null, "Ns");
+  mixin DigObjectExport!(null, "Ns");
 
   int last;
 
@@ -39,30 +39,30 @@ class AutoNs : ObjectWrap, AutoPlain
     throw new Exception(msg);
   }
 
-  @gThrows(false) int quiet() // No GError
+  @digThrows(false) int quiet() // No GError
   {
     return 4;
   }
 
-  static int helper() // Not exported: no GidExport.Functions
+  static int helper() // Not exported: no DigExportFlags.Functions
   {
     return 1;
   }
 
-  @property int size() // Not exported: no GidExport.Properties, and accessors are never methods
+  @property int size() // Not exported: no DigExportFlags.Properties, and accessors are never methods
   {
     return 2;
   }
 
-  void feed(int delegate() d) // Unsupported type: skipped silently (GidSkip.Silent)
+  void feed(int delegate() d) // Unsupported type: skipped silently (DigSkip.Silent)
   {
   }
 
-  @gNoExport void hidden() // Excluded
+  @digNoExport void hidden() // Excluded
   {
   }
 
-  @gMethod("renamed") int explicit() nothrow // Explicit attribute: its own name (GidExport.Throws applies too)
+  @digMethod("renamed") int explicit() nothrow // Explicit attribute: its own name (DigExportFlags.Throws applies too)
   {
     return 5;
   }
@@ -86,11 +86,11 @@ class AutoNs : ObjectWrap, AutoPlain
   {
   }
 
-  @gSignal void changed(int v) // Signal (emitChanged and connectChanged are generated): not a method
+  @digSignal void changed(int v) // Signal (emitChanged and connectChanged are generated): not a method
   {
   }
 
-  @gVirtual protected int vfuncCompute(int x) // Vfunc: the invoker compute is exported as such, not as a method
+  @digVirtual protected int vfuncCompute(int x) // Vfunc: the invoker compute is exported as such, not as a method
   {
     return x + 1;
   }
@@ -107,18 +107,18 @@ class AutoNs : ObjectWrap, AutoPlain
 /// The class options replace the namespace defaults: functions and properties, warnings for skipped members
 class AutoClass : ObjectWrap
 {
-  mixin GObjectExport!(null, "Class", GidExport.Functions | GidExport.Properties, GidSkip.Warn);
+  mixin DigObjectExport!(null, "Class", DigExportFlags.Functions | DigExportFlags.Properties, DigSkip.Warn);
 
   private int _count;
   private string _label = "lbl";
   private int _secret;
 
-  int method() // Not exported: no GidExport.Methods
+  int method() // Not exported: no DigExportFlags.Methods
   {
     return 1;
   }
 
-  static int twice(int x) // gidgen_auto_class_twice, no GError (no GidExport.Throws)
+  static int twice(int x) // gidgen_auto_class_twice, no GError (no DigExportFlags.Throws)
   {
     return 2 * x;
   }
@@ -143,7 +143,7 @@ class AutoClass : ObjectWrap
     _secret = v;
   }
 
-  @gNoExport @property int hiddenProp() // Excluded
+  @digNoExport @property int hiddenProp() // Excluded
   {
     return 0;
   }
@@ -158,13 +158,13 @@ class AutoClass : ObjectWrap
     return 0;
   }
 
-  @gProperty int explicitProp = 3; // Explicit attribute
+  @digProperty int explicitProp = 3; // Explicit attribute
 }
 
-/// GObjectExportAll: methods, functions and properties (no Throws)
+/// DigObjectExportAll: methods, functions and properties (no Throws)
 class AutoAll : ObjectWrap
 {
-  mixin GObjectExportAll!(null, "All");
+  mixin DigObjectExportAll!(null, "All");
 
   private int _level = 7;
 
@@ -188,13 +188,13 @@ class AutoAll : ObjectWrap
     _level = v;
   }
 
-  // Overloads: each with a distinct @gMethod name, or all but one @gNoExport
-  @gMethod("scale_int") int scale(int x)
+  // Overloads: each with a distinct @digMethod name, or all but one @digNoExport
+  @digMethod("scale_int") int scale(int x)
   {
     return x * 2;
   }
 
-  @gMethod("scale_double") double scale(double x)
+  @digMethod("scale_double") double scale(double x)
   {
     return x * 2;
   }
@@ -204,7 +204,7 @@ class AutoAll : ObjectWrap
     return x;
   }
 
-  @gNoExport int pick(string s)
+  @digNoExport int pick(string s)
   {
     return 0;
   }
@@ -245,7 +245,7 @@ unittest
   assert(exportedNames!AutoAll.sort.release == ["add", "greet", "pick", "scale_double", "scale_int"]);
 
   foreach (m; _dExportMethods!AutoNs)
-    assert(m.throws == (m.name == "fail"), m.name); // GidExport.Throws: not nothrow, no @gThrows(false)
+    assert(m.throws == (m.name == "fail"), m.name); // DigExportFlags.Throws: not nothrow, no @digThrows(false)
 
   foreach (m; _dExportMethods!AutoAll)
   {
@@ -292,7 +292,7 @@ private extern(C) void countNotify(GObject* obj, GParamSpec* pspec, void* data)
   (*cast(int*)data)++;
 }
 
-/// D @property accessors as GObject properties (GidExport.Properties)
+/// D @property accessors as GObject properties (DigExportFlags.Properties)
 unittest
 {
   import gid.gobject2.types : ParamFlags;
@@ -308,9 +308,9 @@ unittest
   assert(secret && !(secret.flags & ParamFlags.Readable) && (secret.flags & ParamFlags.Writable));
   assert(findProperty(self, "explicit-prop"));
   assert(!findProperty(self, "hidden-prop") && !findProperty(self, "callback") && !findProperty(self, "static-prop"));
-  assert(!findProperty(cast(GObject*)(new AutoNs)._cPtr, "size")); // No GidExport.Properties
+  assert(!findProperty(cast(GObject*)(new AutoNs)._cPtr, "size")); // No DigExportFlags.Properties
 
-  // Same semantics as @gProperty on accessors: g_object_set calls the setter and notifies when the value changes
+  // Same semantics as @digProperty on accessors: g_object_set calls the setter and notifies when the value changes
   int notified;
   g_signal_connect_data(self, "notify::count", cast(GCallback)&countNotify, &notified, null, cast(GConnectFlags)0);
 
@@ -333,15 +333,15 @@ unittest
   assert(g_value_get_string(&val).fromStringz == "lbl");
   g_value_unset(&val);
 
-  auto all = new AutoAll; // GObjectExportAll includes properties
+  auto all = new AutoAll; // DigObjectExportAll includes properties
   assert(findProperty(cast(GObject*)all._cPtr, "level"));
 }
 
-/// GidSkip.Warn: skipped members are reported (printed with pragma(msg) when the module is compiled)
+/// DigSkip.Warn: skipped members are reported (printed with pragma(msg) when the module is compiled)
 unittest
 {
   static assert(_dExportSkipped!AutoClass == ["AutoClass.callback: not exported, unsupported property type"
-    ~ " int delegate() (mark it @gNoExport to silence this)"]);
+    ~ " int delegate() (mark it @digNoExport to silence this)"]);
   static assert(_dExportSkipped!AutoNs.length == 1); // feed, skipped silently
 }
 
@@ -350,12 +350,12 @@ unittest
 {
   // Positive control
   static assert(__traits(compiles, {
-    static class Good : ObjectWrap { mixin GObjectExport!("GidgenAutoGood", "A", GidExport.All); int f(int a) { return a; } }
+    static class Good : ObjectWrap { mixin DigObjectExport!("GidgenAutoGood", "A", DigExportFlags.All); int f(int a) { return a; } }
   }));
   static assert(!__traits(compiles, {
     static class Bad : ObjectWrap
     {
-      mixin GObjectExport!("GidgenAutoBad", "A", GidExport.Methods);
+      mixin DigObjectExport!("GidgenAutoBad", "A", DigExportFlags.Methods);
       void f(int a) {}
       void f(string s) {}
     }
@@ -363,48 +363,48 @@ unittest
   static assert(!__traits(compiles, {
     static class Bad : ObjectWrap
     {
-      mixin GObjectExport!("GidgenAutoBad", "B", GidExport.Methods);
-      @gMethod("f_int") void f(int a) {}
+      mixin DigObjectExport!("GidgenAutoBad", "B", DigExportFlags.Methods);
+      @digMethod("f_int") void f(int a) {}
       void f(string s) {}
     }
-  }), "One overload without a @gMethod name");
+  }), "One overload without a @digMethod name");
   static assert(!__traits(compiles, {
     static class Bad : ObjectWrap
     {
-      mixin GObjectExport!("GidgenAutoBad", "C", GidExport.Methods, GidSkip.Error);
+      mixin DigObjectExport!("GidgenAutoBad", "C", DigExportFlags.Methods, DigSkip.Error);
       void f(int a) {}
       void f(int delegate() d) {}
     }
-  }), "Overloads are errors whatever the GidSkip mode, also with an unsupported overload");
+  }), "Overloads are errors whatever the DigSkip mode, also with an unsupported overload");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "D", GidExport.Methods, GidSkip.Error);
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "D", DigExportFlags.Methods, DigSkip.Error);
       void f(int delegate() d) {} }
-  }), "GidSkip.Error");
+  }), "DigSkip.Error");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "E", GidExport.Properties, GidSkip.Error);
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "E", DigExportFlags.Properties, DigSkip.Error);
       @property int delegate() f() { return null; } }
-  }), "GidSkip.Error for a property");
+  }), "DigSkip.Error for a property");
   static assert(__traits(compiles, {
-    static class Good : ObjectWrap { mixin GObjectExport!("GidgenAutoGood", "B", GidExport.Methods, GidSkip.Error);
-      @gNoExport void f(int delegate() d) {} }
-  }), "@gNoExport silences GidSkip.Error");
+    static class Good : ObjectWrap { mixin DigObjectExport!("GidgenAutoGood", "B", DigExportFlags.Methods, DigSkip.Error);
+      @digNoExport void f(int delegate() d) {} }
+  }), "@digNoExport silences DigSkip.Error");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "F", GidExport.Methods, GidSkip.Silent);
-      @gMethod void f(int delegate() d) {} }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "F", DigExportFlags.Methods, DigSkip.Silent);
+      @digMethod void f(int delegate() d) {} }
   }), "Explicit attribute on an unsupported type stays an error");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "G", GidExport.Methods); int getType() { return 0; } }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "G", DigExportFlags.Methods); int getType() { return 0; } }
   }), "Auto-exported name collides with get_type");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "H"); @gMethod @gNoExport void f() {} }
-  }), "@gNoExport with @gMethod");
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "H"); @digMethod @digNoExport void f() {} }
+  }), "@digNoExport with @digMethod");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "I", GidSkip.Warn, GidSkip.Error); }
-  }), "Two GidSkip options");
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "I", DigSkip.Warn, DigSkip.Error); }
+  }), "Two DigSkip options");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "J", "x_get_type", "extra"); }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "J", "x_get_type", "extra"); }
   }), "Too many strings");
   static assert(!__traits(compiles, {
-    static class Bad : ObjectWrap { mixin GObjectExport!("GidgenAutoBad", "K", 42); }
+    static class Bad : ObjectWrap { mixin DigObjectExport!("GidgenAutoBad", "K", 42); }
   }), "Unsupported option");
 }

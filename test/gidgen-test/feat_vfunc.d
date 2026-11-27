@@ -12,7 +12,7 @@ import gid.glib2.c.functions : g_error_free, g_quark_from_string;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import GObj = gid.gobject2.object;
-import gid.gobject2.object : GObjectSubclass;
+import gid.gobject2.object : DigSubclass;
 import std.string : toStringz;
 import std.typecons : No;
 
@@ -25,7 +25,7 @@ GType instType(void* cObj)
 /// D subclass overriding most of the FeatObject vfunc methods, with the default GType name
 class DObj : FeatObject
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   FeatObject[] absorbed;
   bool constructedBound; // vfuncConstructed was called with the D object bound to the C instance
@@ -85,7 +85,7 @@ class DObj : FeatObject
 /// Second level D subclass with its own GType and an explicit GType name
 class DChild : DObj
 {
-  mixin GObjectSubclass!"GidgenTestDChild";
+  mixin DigSubclass!"GidgenTestDChild";
 
   this(int value)
   {
@@ -101,7 +101,7 @@ class DChild : DObj
 /// D subclass overriding a single vfunc method, with a default constructor (used for C created instances)
 class DPartial : FeatObject
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   this(int value = 3)
   { // Implicit super() creates the C instance with the DPartial GType
@@ -117,7 +117,7 @@ class DPartial : FeatObject
 /// D subclass whose GType name collides with an existing GType (FeatObject)
 class DCollide : FeatObject
 {
-  mixin GObjectSubclass!"GidgenFeatObject";
+  mixin DigSubclass!"GidgenFeatObject";
 
   this()
   {
@@ -128,7 +128,7 @@ class DCollide : FeatObject
 /// Two D classes forced to the same type name
 class DSameA : FeatObject
 {
-  mixin GObjectSubclass!"GidgenTestSameName";
+  mixin DigSubclass!"GidgenTestSameName";
 
   this()
   {
@@ -138,7 +138,7 @@ class DSameA : FeatObject
 
 class DSameB : FeatObject
 {
-  mixin GObjectSubclass!"GidgenTestSameName";
+  mixin DigSubclass!"GidgenTestSameName";
 
   this()
   {
@@ -361,7 +361,7 @@ unittest
 /// D subclass with a default constructor (so that C created instances get a D object) overriding vfuncs of C classes
 class DDefault : FeatObject
 {
-  mixin GObjectSubclass!"GidgenTestDDefault";
+  mixin DigSubclass!"GidgenTestDDefault";
 
   int constructedCalls;
   int absorbCalls;
@@ -392,7 +392,7 @@ class DDefault : FeatObject
 /// Second level of DDefault
 class DDefaultChild : DDefault
 {
-  mixin GObjectSubclass!"GidgenTestDDefaultChild";
+  mixin DigSubclass!"GidgenTestDDefaultChild";
 
   override protected int vfuncCompute(int x)
   {

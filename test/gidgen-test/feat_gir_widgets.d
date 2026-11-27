@@ -1,25 +1,25 @@
 /// GIR export across D namespaces: the "widgets" library, with a GIR version (see feat_gir_mixer)
 module feat_gir_widgets;
 
-import gid.gobject2.object : GInterfaceExport, GObjectExport, GObjectNamespace, ObjectWrap, gMethod, gProperty,
-  gVirtual;
+import gid.gobject2.object : DigInterfaceExport, DigObjectExport, DigNamespace, ObjectWrap, digMethod, digProperty,
+  digVirtual;
 
-mixin GObjectNamespace!("GidgenWidgets", "1.0");
+mixin DigNamespace!("GidgenWidgets", "1.0");
 
 /// Exported interface used by the other namespace
 interface Turnable
 {
-  mixin GInterfaceExport;
+  mixin DigInterfaceExport;
 
-  @gVirtual int vfuncTurn(int steps);
+  @digVirtual int vfuncTurn(int steps);
 }
 
 /// Exported class used by the other namespace
 class Knob : ObjectWrap
 {
-  mixin GObjectExport;
+  mixin DigObjectExport;
 
-  @gProperty double level = 0.5;
+  @digProperty double level = 0.5;
 
-  @gVirtual protected double vfuncScaled(double factor) { return level * factor; }
+  @digVirtual protected double vfuncScaled(double factor) { return level * factor; }
 }

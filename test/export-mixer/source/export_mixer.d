@@ -5,20 +5,20 @@
 module export_mixer;
 
 import export_lib : ExportShape, ExportVirt;
-import gid.gobject2.object : GirInfo, GObjectExport, GObjectGirMain, GObjectNamespace, ObjectWrap, gMethod, gProperty,
-  gSignal;
+import gid.gobject2.object : DigGirInfo, DigObjectExport, DigGirMain, DigNamespace, ObjectWrap, digMethod, digProperty,
+  digSignal;
 
-mixin GObjectNamespace!("GidgenMixer", "1.0");
+mixin DigNamespace!("GidgenMixer", "1.0");
 
-// The gir configuration writes GidgenMixer-1.0.gir (the version comes from GObjectNamespace)
-version (GidGir) mixin GObjectGirMain!(GirInfo("GidgenMixer", null, "libgidgen-mixer.so"), export_mixer);
+// The gir configuration writes GidgenMixer-1.0.gir (the version comes from DigNamespace)
+version (DigGir) mixin DigGirMain!(DigGirInfo("GidgenMixer", "libgidgen-mixer.so"), export_mixer);
 
 /// GidgenMixerChannel: methods, a property and a signal with GidgenExport types
 class Channel : ObjectWrap
 {
-  mixin GObjectExport;
+  mixin DigObjectExport;
 
-  @gProperty ExportVirt knob;
+  @digProperty ExportVirt knob;
 
   this()
   {
@@ -27,29 +27,29 @@ class Channel : ObjectWrap
     knob.title = "gain";
   }
 
-  @gMethod ExportVirt getGainKnob()
+  @digMethod ExportVirt getGainKnob()
   {
     return knob;
   }
 
-  @gMethod void setGainKnob(ExportVirt k)
+  @digMethod void setGainKnob(ExportVirt k)
   {
     knob = k;
     emitKnobChanged(k);
   }
 
-  @gMethod int sidesOf(ExportShape shape)
+  @digMethod int sidesOf(ExportShape shape)
   {
     return shape.sides;
   }
 
-  @gSignal void knobChanged(ExportVirt k) {}
+  @digSignal void knobChanged(ExportVirt k) {}
 }
 
 /// GidgenMixerFancyVirt, a subclass of GidgenExportVirt
 class FancyVirt : ExportVirt
 {
-  mixin GObjectExport;
+  mixin DigObjectExport;
 
   override protected int vfuncScale(int x)
   {

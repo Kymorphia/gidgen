@@ -1,4 +1,4 @@
-/// GObject interfaces defined in D with GInterfaceDef
+/// GObject interfaces defined in D with DigInterface
 module feat_dinterface;
 
 import gid.core.utils : GidCallbackExceptionInfo, setCallbackExceptionHandler;
@@ -9,7 +9,7 @@ import gid.gidgenfeat1.iface_mixin; // Interface mixins are imported without sel
 import gid.glib2.c.functions : g_free;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
-import gid.gobject2.object : GInterfaceDef, GObjectSubclass, ObjectWrap, gSignal, gVirtual;
+import gid.gobject2.object : DigInterface, DigSubclass, ObjectWrap, digSignal, digVirtual;
 import gid.gobject2.types : GTypeEnum;
 import std.algorithm : canFind;
 import std.string : fromStringz, toStringz;
@@ -25,33 +25,33 @@ enum DShapeKind
 /// Interface with methods of the supported kinds
 interface DShape
 {
-  mixin GInterfaceDef!"GidgenTestDShape";
+  mixin DigInterface!"GidgenTestDShape";
 
-  @gVirtual double vfuncArea();
-  @gVirtual bool vfuncContains(double x, double y);
-  @gVirtual DShapeKind vfuncKind();
-  @gVirtual void vfuncDescribe(string text, ObjectWrap other);
-  @gVirtual long vfuncThrows();
+  @digVirtual double vfuncArea();
+  @digVirtual bool vfuncContains(double x, double y);
+  @digVirtual DShapeKind vfuncKind();
+  @digVirtual void vfuncDescribe(string text, ObjectWrap other);
+  @digVirtual long vfuncThrows();
 }
 
 /// Interface extending another one (its prerequisite)
 interface DNamed : DShape
 {
-  mixin GInterfaceDef; // Default GType name
+  mixin DigInterface; // Default GType name
 
-  @gVirtual int vfuncTag(string text);
+  @digVirtual int vfuncTag(string text);
 }
 
 /// Interface without methods
 interface DMarker
 {
-  mixin GInterfaceDef!"GidgenTestDMarker";
+  mixin DigInterface!"GidgenTestDMarker";
 }
 
 /// D class implementing D interfaces
 class DSquare : ObjectWrap, DNamed, DMarker
 {
-  mixin GObjectSubclass!"GidgenTestDSquare";
+  mixin DigSubclass!"GidgenTestDSquare";
 
   double side = 2;
   string seen;
@@ -92,7 +92,7 @@ class DSquare : ObjectWrap, DNamed, DMarker
 /// Subclass overriding an interface method of its parent
 class DBigSquare : DSquare
 {
-  mixin GObjectSubclass!"GidgenTestDBigSquare";
+  mixin DigSubclass!"GidgenTestDBigSquare";
 
   override double vfuncArea()
   {
@@ -103,7 +103,7 @@ class DBigSquare : DSquare
 /// Class implementing a D interface and a C interface
 class DBoth : ObjectWrap, DShape, Iface
 {
-  mixin GObjectSubclass!"GidgenTestDBoth";
+  mixin DigSubclass!"GidgenTestDBoth";
   mixin IfaceT!();
 
   double vfuncArea() { return 1; }
@@ -288,19 +288,19 @@ unittest
 unittest
 {
   assert(__traits(compiles, {
-    interface Good { mixin GInterfaceDef!"GidgenTestGoodDIface"; @gVirtual int vfuncOk(string s); }
+    interface Good { mixin DigInterface!"GidgenTestGoodDIface"; @digVirtual int vfuncOk(string s); }
   }));
   assert(!__traits(compiles, {
-    static class NotIface : ObjectWrap { mixin GInterfaceDef!"GidgenTestBadDIface1"; }
+    static class NotIface : ObjectWrap { mixin DigInterface!"GidgenTestBadDIface1"; }
   }), "Not an interface");
   assert(!__traits(compiles, {
-    interface BadName { mixin GInterfaceDef!"GidgenTestBadDIface2"; @gVirtual int doIt(); }
+    interface BadName { mixin DigInterface!"GidgenTestBadDIface2"; @digVirtual int doIt(); }
   }), "Name must start with vfunc");
   assert(!__traits(compiles, {
-    interface BadSignal { mixin GInterfaceDef!"GidgenTestBadDIface3"; @gSignal void changed(); }
+    interface BadSignal { mixin DigInterface!"GidgenTestBadDIface3"; @digSignal void changed(); }
   }), "No signals");
   assert(!__traits(compiles, {
-    interface BadBase : Iface { mixin GInterfaceDef!"GidgenTestBadDIface4"; }
+    interface BadBase : Iface { mixin DigInterface!"GidgenTestBadDIface4"; }
     BadBase._getGType();
   }), "Only D-defined interfaces as bases");
 }

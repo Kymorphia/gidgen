@@ -1,4 +1,4 @@
-/// C entry points of GObjectExport classes and GInterfaceExport interfaces: _new, invokers of @gVirtual methods
+/// C entry points of DigObjectExport classes and DigInterfaceExport interfaces: _new, invokers of @digVirtual methods
 /// (which call the implementation in the class or interface struct of the instance) and get_type of interfaces.
 module feat_export_entry;
 
@@ -7,26 +7,26 @@ import gid.glib2.c.types : GLogLevelFlags;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import gid.gobject2.types : GTypeEnum;
-import gid.gobject2.object : GObjectExport, GInterfaceExport, GObjectNamespace, GObjectSubclass, ObjectWrap,
-  gVirtual;
+import gid.gobject2.object : DigObjectExport, DigInterfaceExport, DigNamespace, DigSubclass, ObjectWrap,
+  digVirtual;
 import std.string : fromStringz;
 import std.typecons : No;
 
-mixin GObjectNamespace!("GidgenEntry", "gidgen_entry");
+mixin DigNamespace!("GidgenEntry", "gidgen_entry");
 
 /// Exported D interface
 interface EntryShape
 {
-  mixin GInterfaceExport!(null, "Shape");
+  mixin DigInterfaceExport!(null, "Shape");
 
-  @gVirtual int vfuncSides();
-  @gVirtual void vfuncSetLabel(string text);
+  @digVirtual int vfuncSides();
+  @digVirtual void vfuncSetLabel(string text);
 }
 
 /// Exported class with new virtual methods, implementing the exported interface
 class EntryBase : ObjectWrap, EntryShape
 {
-  mixin GObjectExport!(null, "Base");
+  mixin DigObjectExport!(null, "Base");
 
   string label;
   int last;
@@ -46,18 +46,18 @@ class EntryBase : ObjectWrap, EntryShape
     label = text;
   }
 
-  @gVirtual protected double vfuncScaleBy(double f, int n)
+  @digVirtual protected double vfuncScaleBy(double f, int n)
   {
     return f * n;
   }
 
-  @gVirtual protected bool vfuncCheck(bool b, string s, ObjectWrap o)
+  @digVirtual protected bool vfuncCheck(bool b, string s, ObjectWrap o)
   {
     last = o ? 1 : 0;
     return b && s == "ok";
   }
 
-  @gVirtual protected void vfuncTouch()
+  @digVirtual protected void vfuncTouch()
   {
     last = 42;
   }
@@ -66,7 +66,7 @@ class EntryBase : ObjectWrap, EntryShape
 /// Exported subclass overriding a virtual method: no invoker of its own
 class EntryChild : EntryBase
 {
-  mixin GObjectExport!(null, "Child");
+  mixin DigObjectExport!(null, "Child");
 
   override protected double vfuncScaleBy(double f, int n)
   {
@@ -77,7 +77,7 @@ class EntryChild : EntryBase
 /// Exported class without a public default constructor: no _new
 class EntryNoNew : ObjectWrap
 {
-  mixin GObjectExport!(null, "NoNew");
+  mixin DigObjectExport!(null, "NoNew");
 
   this(int x)
   {
@@ -88,13 +88,13 @@ class EntryNoNew : ObjectWrap
 /// Exported class with the implicit default constructor (ObjectWrap.this() is protected): _new
 class EntryImplicit : ObjectWrap
 {
-  mixin GObjectExport!(null, "Implicit");
+  mixin DigObjectExport!(null, "Implicit");
 }
 
 /// Exported class with a private default constructor: no _new
 class EntryPrivate : ObjectWrap
 {
-  mixin GObjectExport!(null, "Private");
+  mixin DigObjectExport!(null, "Private");
 
   private this()
   {
@@ -105,7 +105,7 @@ class EntryPrivate : ObjectWrap
 /// Exported abstract class: no _new
 abstract class EntryAbstract : ObjectWrap
 {
-  mixin GObjectExport!(null, "Abstract");
+  mixin DigObjectExport!(null, "Abstract");
 
   this()
   {
@@ -116,9 +116,9 @@ abstract class EntryAbstract : ObjectWrap
 /// D subclass which is not exported: no C entry points
 class EntryLocal : ObjectWrap
 {
-  mixin GObjectSubclass!"GidgenEntryLocal";
+  mixin DigSubclass!"GidgenEntryLocal";
 
-  @gVirtual protected int vfuncLocal()
+  @digVirtual protected int vfuncLocal()
   {
     return 1;
   }

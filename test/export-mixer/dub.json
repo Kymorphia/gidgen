@@ -39,7 +39,7 @@
       "targetType": "executable",
       "targetName": "gidgen-mixer-gir",
       "versions": [
-        "GidGir"
+        "DigGir"
       ]
     }
   ]

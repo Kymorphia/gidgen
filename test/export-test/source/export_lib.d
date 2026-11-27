@@ -1,6 +1,6 @@
 /**
- * D shared library exporting GObject types with GObjectExport, loaded by the C program export_test.c which has no D
- * main(): the D runtime is initialized by the library constructor of GObjectExport and C threads are attached at C to
+ * D shared library exporting GObject types with DigObjectExport, loaded by the C program export_test.c which has no D
+ * main(): the D runtime is initialized by the library constructor of DigObjectExport and C threads are attached at C to
  * D entry points.
  */
 module export_lib;
@@ -14,43 +14,44 @@ import gid.gidgenfeat1.object : FeatObject = ObjectWrap;
 import gid.glib2.c.functions : g_main_context_iteration, g_quark_from_string;
 import gid.glib2.error : ErrorWrap;
 import gid.gobject2.initially_unowned : InitiallyUnowned;
-import gid.gobject2.object : GirInfo, GObjectExport, GObjectExportAll, GObjectGirMain, GObjectNamespace,
-  GInterfaceExport, ObjectWrap, gConstructor, gMethod, gNullable, gThrows, gProperty, gNotifyAlways, gSignal, gVirtual;
+import gid.gobject2.object : DigGirInfo, DigObjectExport, DigObjectExportAll, DigGirMain, DigNamespace,
+  DigInterfaceExport, ObjectWrap, digConstructor, digMethod, digNullable, digThrows, digProperty, digNotifyAlways,
+  digSignal, digVirtual;
 import gid.gobject2.types : ParamFlags, SignalFlags;
 
 // Namespace with its GIR version, needed by the GIR of export_mixer.d which uses these types
-mixin GObjectNamespace!("GidgenExport", "1.0");
+mixin DigNamespace!("GidgenExport", "1.0");
 
-// The gir configuration builds a program which writes GidgenExport-1.0.gir (the version comes from GObjectNamespace)
-version (GidGir) mixin GObjectGirMain!(GirInfo("GidgenExport", null, "libgidgen-export.so"), export_lib);
+// The gir configuration builds a program which writes GidgenExport-1.0.gir (the version comes from DigNamespace)
+version (DigGir) mixin DigGirMain!(DigGirInfo("GidgenExport", "libgidgen-export.so"), export_lib);
 
 private shared int liveDObjects; // D objects of the exported types which were not finalized
 
 /// GidgenExportObj, exported as gidgen_export_obj_get_type()
 class ExportObj : FeatObject
 {
-  mixin GObjectExport!("GidgenExport", "Obj");
+  mixin DigObjectExport!("GidgenExport", "Obj");
 
   int initValue;
-  @gProperty int count = 1;
-  @gProperty string title = "hi";
-  @gProperty(ParamFlags.Construct) int constructVal = 10;
-  @gProperty @gNotifyAlways int noisy = 3;
-  @gProperty int bumpTotal;
+  @digProperty int count = 1;
+  @digProperty string title = "hi";
+  @digProperty(ParamFlags.Construct) int constructVal = 10;
+  @digProperty @digNotifyAlways int noisy = 3;
+  @digProperty int bumpTotal;
 
-  @gSignal void bumped(int amount, string who)
+  @digSignal void bumped(int amount, string who)
   {
     bumpTotal = bumpTotal + amount;
   }
 
-  @gSignal string greet(string name)
+  @digSignal string greet(string name)
   {
     return "hello " ~ name;
   }
 
-  @gSignal(SignalFlags.Detailed) void tagged(string text) {}
+  @digSignal(SignalFlags.Detailed) void tagged(string text) {}
 
-  @gSignal(SignalFlags.Action) void reset()
+  @digSignal(SignalFlags.Action) void reset()
   {
     bumpTotal = 0;
   }
@@ -95,30 +96,30 @@ class ExportObj : FeatObject
 /// GidgenExportChild, inherits the overrides of ExportObj
 class ExportChild : ExportObj
 {
-  mixin GObjectExport!("GidgenExport", "Child");
+  mixin DigObjectExport!("GidgenExport", "Child");
 
   override protected int vfuncCompute(int x)
   {
     return super.vfuncCompute(x) + 1000;
   }
 
-  @gSignal void childEvent(int x) {}
+  @digSignal void childEvent(int x) {}
 }
 
 /// GidgenExportShape, a GObject interface defined in D, exported as gidgen_export_shape_get_type() with the invokers
 /// gidgen_export_shape_sides() and gidgen_export_shape_label()
 interface ExportShape
 {
-  mixin GInterfaceExport!("GidgenExport", "Shape");
+  mixin DigInterfaceExport!("GidgenExport", "Shape");
 
-  @gVirtual int vfuncSides();
-  @gVirtual void vfuncLabel(string text);
+  @digVirtual int vfuncSides();
+  @digVirtual void vfuncLabel(string text);
 }
 
 /// GidgenExportVirt, declares new virtual methods (the class struct of this type has two slots after GObjectClass)
 class ExportVirt : ObjectWrap, ExportShape
 {
-  mixin GObjectExport!("GidgenExport", "Virt");
+  mixin DigObjectExport!("GidgenExport", "Virt");
 
   int vfuncSides()
   {
@@ -130,16 +131,16 @@ class ExportVirt : ObjectWrap, ExportShape
     title = "label " ~ text;
   }
 
-  @gProperty string title = "hi";
+  @digProperty string title = "hi";
 
   /// New virtual method
-  @gVirtual protected int vfuncScale(int x)
+  @digVirtual protected int vfuncScale(int x)
   {
     return x * 2;
   }
 
   /// New virtual method with strings
-  @gVirtual protected void vfuncJoin(string a, string b)
+  @digVirtual protected void vfuncJoin(string a, string b)
   {
     title = a ~ b;
   }
@@ -150,20 +151,20 @@ class ExportVirt : ObjectWrap, ExportShape
   }
 
   /// gidgen_export_virt_new_with_title()
-  @gConstructor("with_title") this(string t)
+  @digConstructor("with_title") this(string t)
   {
     super();
     title = t;
   }
 
   /// Returns a new string, prefix can be NULL
-  @gMethod string describe(@gNullable string prefix)
+  @digMethod string describe(@digNullable string prefix)
   {
     return (prefix is null ? "" : prefix ~ " ") ~ title;
   }
 
   /// GError with the domain of an ErrorWrap, or the D exception domain for other exceptions
-  @gMethod @gThrows int divide(int a, int b)
+  @digMethod @digThrows int divide(int a, int b)
   {
     if (b == 0)
       throw new ErrorWrap(g_quark_from_string("gidgen-export"), 3, "division by zero");
@@ -175,7 +176,7 @@ class ExportVirt : ObjectWrap, ExportShape
   }
 
   /// Out parameters: transfer full for the string, array and object
-  @gMethod void stats(string s, out int length, out string upper, out string[] chars, out ExportVirt same)
+  @digMethod void stats(string s, out int length, out string upper, out string[] chars, out ExportVirt same)
   {
     import std.uni : toUpper;
 
@@ -189,7 +190,7 @@ class ExportVirt : ObjectWrap, ExportShape
   }
 
   /// Static method: plain C function
-  @gMethod("abi_version") static int abiVersion()
+  @digMethod("abi_version") static int abiVersion()
   {
     return 3;
   }
@@ -198,7 +199,7 @@ class ExportVirt : ObjectWrap, ExportShape
 /// GidgenExportVirtChild, overrides a new virtual method of its parent type
 class ExportVirtChild : ExportVirt
 {
-  mixin GObjectExport!("GidgenExport", "VirtChild");
+  mixin DigObjectExport!("GidgenExport", "VirtChild");
 
   override protected int vfuncScale(int x)
   {
@@ -209,7 +210,7 @@ class ExportVirtChild : ExportVirt
 /// GidgenExportFloating, a GInitiallyUnowned subclass (floating reference for C)
 class ExportFloating : InitiallyUnowned
 {
-  mixin GObjectExport!("GidgenExport", "Floating", "gidgen_export_floating_type");
+  mixin DigObjectExport!("GidgenExport", "Floating", "gidgen_export_floating_type");
 
   this()
   {
@@ -226,7 +227,7 @@ class ExportFloating : InitiallyUnowned
 /// GidgenExportAuto, exported without attributes: methods, static functions and @property accessors
 class ExportAuto : ObjectWrap
 {
-  mixin GObjectExportAll!("GidgenExport", "Auto");
+  mixin DigObjectExportAll!("GidgenExport", "Auto");
 
   private int _level = 1;
 

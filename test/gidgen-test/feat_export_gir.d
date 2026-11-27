@@ -1,31 +1,31 @@
-/// GIR export (girXml): classes, interfaces, constructors, methods, functions, virtual methods, properties, signals,
+/// GIR export (digGirXml): classes, interfaces, constructors, methods, functions, virtual methods, properties, signals,
 /// includes and annotations, checked in the XML and compiled with g-ir-compiler
 module feat_export_gir;
 
 import gid.glib2.variant : Variant;
 import gid.gobject2.initially_unowned : InitiallyUnowned;
-import gid.gobject2.object : GidExport, GirInfo, GInterfaceExport, GObjectExport, GObjectNamespace, GObjectSubclass,
-  ObjectWrap, girHeader, girXml, gConstructor, gMethod, gNullable, gProperty, gSignal, gThrows, gTransfer, gVirtual, GidOwnership;
+import gid.gobject2.object : DigExportFlags, DigGirInfo, DigInterfaceExport, DigObjectExport, DigNamespace, DigSubclass,
+  ObjectWrap, digGirHeader, digGirXml, digConstructor, digMethod, digNullable, digProperty, digSignal, digThrows, digTransfer, digVirtual, GidOwnership;
 import gid.gobject2.types : BindingFlags, ParamFlags, SignalFlags;
 import std.algorithm : canFind;
 import std.string : indexOf;
 
-mixin GObjectNamespace!("GidgenGir", "gidgen_gir"); // No GIR version: GirInfo gives it
+mixin DigNamespace!("GidgenGir", "gidgen_gir"); // No GIR version: DigGirInfo gives it
 
 /// Exported interface
 interface GirShape
 {
-  mixin GInterfaceExport!(null, "Shape");
+  mixin DigInterfaceExport!(null, "Shape");
 
-  @gVirtual int vfuncSides();
+  @digVirtual int vfuncSides();
 }
 
 /// Exported interface extending another one
 interface GirNamed : GirShape
 {
-  mixin GInterfaceExport!(null, "Named");
+  mixin DigInterfaceExport!(null, "Named");
 
-  @gVirtual void vfuncRename(string name);
+  @digVirtual void vfuncRename(string name);
 }
 
 /// D-defined enum: base type in virtual methods
@@ -38,86 +38,86 @@ enum GirLevel : ubyte
 /// Exported class
 class GirBase : ObjectWrap, GirNamed
 {
-  mixin GObjectExport!(null, "Base");
+  mixin DigObjectExport!(null, "Base");
 
-  @gProperty bool flag = true;
-  @gProperty double ratio = 1.5;
-  @gProperty(ParamFlags.Readable | ParamFlags.Writable | ParamFlags.ConstructOnly) int fixed = -2;
-  @gProperty string nothing;
-  @gProperty string odd = "a<b>\"c\"&";
+  @digProperty bool flag = true;
+  @digProperty double ratio = 1.5;
+  @digProperty(ParamFlags.Readable | ParamFlags.Writable | ParamFlags.ConstructOnly) int fixed = -2;
+  @digProperty string nothing;
+  @digProperty string odd = "a<b>\"c\"&";
 
   private int _ro = 4;
-  @gProperty @property int readOnly() { return _ro; }
+  @digProperty @property int readOnly() { return _ro; }
 
-  @gSignal(SignalFlags.RunFirst | SignalFlags.NoRecurse | SignalFlags.NoHooks) bool changed(long v, GirBase other)
+  @digSignal(SignalFlags.RunFirst | SignalFlags.NoRecurse | SignalFlags.NoHooks) bool changed(long v, GirBase other)
   {
     return false;
   }
 
-  @gSignal(SignalFlags.RunCleanup) void cleaned() {}
+  @digSignal(SignalFlags.RunCleanup) void cleaned() {}
 
   int vfuncSides() { return 4; }
   void vfuncRename(string name) {}
 
-  @gVirtual protected double vfuncWeigh(GirLevel level, bool heavy, string label, ObjectWrap obj) { return 0; }
+  @digVirtual protected double vfuncWeigh(GirLevel level, bool heavy, string label, ObjectWrap obj) { return 0; }
 
   this() { super(); }
 
-  @gConstructor("with_ratio") this(double r)
+  @digConstructor("with_ratio") this(double r)
   {
     super();
     ratio = r;
   }
 
-  @gMethod @gNullable string maybe() { return null; }
-  @gMethod @gTransfer(GidOwnership.None) GirBase self() { return this; }
-  @gMethod void outs(out GirBase full, @gTransfer(GidOwnership.None) out GirBase none, ref int counter,
+  @digMethod @digNullable string maybe() { return null; }
+  @digMethod @digTransfer(GidOwnership.None) GirBase self() { return this; }
+  @digMethod void outs(out GirBase full, @digTransfer(GidOwnership.None) out GirBase none, ref int counter,
     out string[] list) {}
-  @gMethod string[] strv(string[] input, @gNullable GirBase other) { return input; }
-  @gMethod Variant variant(Variant v) { return v; }
-  @gMethod BindingFlags flags(BindingFlags f) { return f; }
-  @gMethod @gThrows void fail() {}
-  @gMethod static ushort width(ubyte a, short b, ulong c, float d) { return 0; }
-  @gMethod @gConstructor static GirBase create() { return new GirBase; }
+  @digMethod string[] strv(string[] input, @digNullable GirBase other) { return input; }
+  @digMethod Variant variant(Variant v) { return v; }
+  @digMethod BindingFlags flags(BindingFlags f) { return f; }
+  @digMethod @digThrows void fail() {}
+  @digMethod static ushort width(ubyte a, short b, ulong c, float d) { return 0; }
+  @digMethod @digConstructor static GirBase create() { return new GirBase; }
 }
 
 /// Exported subclass, a GInitiallyUnowned and an abstract class
 class GirChild : GirBase
 {
-  mixin GObjectExport!(null, "Child");
+  mixin DigObjectExport!(null, "Child");
 
   override protected double vfuncWeigh(GirLevel level, bool heavy, string label, ObjectWrap obj) { return 1; }
 }
 
 class GirFloating : InitiallyUnowned
 {
-  mixin GObjectExport!(null, "Floating", GidExport.Methods);
+  mixin DigObjectExport!(null, "Floating", DigExportFlags.Methods);
 
   int value() nothrow { return 1; }
 }
 
 abstract class GirAbstract : ObjectWrap
 {
-  mixin GObjectExport!(null, "Abstract");
+  mixin DigObjectExport!(null, "Abstract");
 }
 
-/// Not exported: GObjectSubclass only, or another namespace
+/// Not exported: DigSubclass only, or another namespace
 class GirInternal : ObjectWrap
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 }
 
 class GirOther : ObjectWrap
 {
-  mixin GObjectExport!("GidgenGirOther", "Other");
+  mixin DigObjectExport!("GidgenGirOther", "Other");
 }
 
 /// Uses a type of another D namespace, which can't be described yet
 class GirBad : ObjectWrap
 {
-  mixin GObjectExport!("GidgenGirBad", "Bad");
+  mixin DigObjectExport!("GidgenGirBad", "Bad");
 
-  @gMethod GirOther other() { return null; }
+  @digMethod GirOther other() { return null; }
 }
 
 private void checkHas(string xml, string[] parts...)
@@ -129,7 +129,7 @@ private void checkHas(string xml, string[] parts...)
 /// The XML of the types of the namespace
 unittest
 {
-  auto xml = girXml!(GirInfo("GidgenGir", "1.0", "libgidgen-gir.so", ["gidgen-gir.h"], ["gidgen-gir"]),
+  auto xml = digGirXml!(DigGirInfo("GidgenGir", "libgidgen-gir.so", ["gidgen-gir.h"], ["gidgen-gir"], "1.0"),
     feat_export_gir);
 
   checkHas(xml, `<include name="GLib" version="2.0"/>`, `<include name="GObject" version="2.0"/>`,
@@ -137,7 +137,7 @@ unittest
     `<namespace name="GidgenGir" version="1.0" shared-library="libgidgen-gir.so" c:identifier-prefixes="GidgenGir"`
     ~ ` c:symbol-prefixes="gidgen_gir">`);
 
-  // Only the GObjectExport and GInterfaceExport types of the namespace
+  // Only the DigObjectExport and DigInterfaceExport types of the namespace
   assert(!xml.canFind("Internal") && !xml.canFind("Other") && !xml.canFind("Bad"));
 
   // Interfaces
@@ -219,14 +219,14 @@ unittest
   import feat_export_auto : AutoNs;
   import std.exception : collectExceptionMsg;
 
-  auto xml = girXml!(GirInfo("GidgenAuto", "1.0", "x.so"), imported!"feat_export_auto");
+  auto xml = digGirXml!(DigGirInfo("GidgenAuto", "x.so", null, null, "1.0"), imported!"feat_export_auto");
   checkHas(xml, `<method name="fail" c:identifier="gidgen_auto_ns_fail" throws="1">`,
     `<function name="twice" c:identifier="gidgen_auto_class_twice">`,
     `<property name="count" writable="1" transfer-ownership="none"`, `<property name="label" transfer-ownership="none"`,
     `<property name="secret" readable="0" writable="1"`, `<constructor name="new" c:identifier="gidgen_auto_all_new">`);
   assert(!xml.canFind("plain_value") && !xml.canFind(`name="size"`));
 
-  auto msg = collectExceptionMsg(girXml!(GirInfo("GidgenGirBad", "1.0", "x.so"), feat_export_gir));
+  auto msg = collectExceptionMsg(digGirXml!(DigGirInfo("GidgenGirBad", "x.so", null, null, "1.0"), feat_export_gir));
   assert(msg.canFind("GirBad.other: type GirOther is in namespace GidgenGirOther, which has no GIR version"), msg);
 }
 
@@ -242,17 +242,17 @@ unittest
   scope(exit) rmdirRecurse(dir);
 
   auto gir = buildPath(dir, "GidgenGir-1.0.gir");
-  write(gir, girXml!(GirInfo("GidgenGir", "1.0", "libgidgen-gir.so"), feat_export_gir));
+  write(gir, digGirXml!(DigGirInfo("GidgenGir", "libgidgen-gir.so", null, null, "1.0"), feat_export_gir));
   auto res = execute(["g-ir-compiler", gir, "-o", buildPath(dir, "GidgenGir-1.0.typelib")]);
   assert(res.status == 0, res.output);
 
   gir = buildPath(dir, "GidgenAuto-1.0.gir");
-  write(gir, girXml!(GirInfo("GidgenAuto", "1.0", "x.so"), imported!"feat_export_auto"));
+  write(gir, digGirXml!(DigGirInfo("GidgenAuto", "x.so", null, null, "1.0"), imported!"feat_export_auto"));
   res = execute(["g-ir-compiler", gir, "-o", buildPath(dir, "GidgenAuto-1.0.typelib")]);
   assert(res.status == 0, res.output);
 }
 
-/// C header written with the GIR (girHeader): includes, type macros, structs and prototypes, compiled with gcc
+/// C header written with the GIR (digGirHeader): includes, type macros, structs and prototypes, compiled with gcc
 unittest
 {
   import std.array : split;
@@ -260,8 +260,8 @@ unittest
   import std.path : buildPath;
   import std.process : execute, executeShell;
 
-  enum info = GirInfo("GidgenGir", "1.0", "libgidgen-gir.so");
-  auto h = girHeader!(info, feat_export_gir);
+  enum info = DigGirInfo("GidgenGir", "libgidgen-gir.so", null, null, "1.0");
+  auto h = digGirHeader!(info, feat_export_gir);
   checkHas(h, "#ifndef GIDGEN_GIR_H\n", "#include <glib-object.h>\n", "G_BEGIN_DECLS\n",
     "typedef struct _GidgenGirBase GidgenGirBase;\n", "typedef struct _GidgenGirBaseClass GidgenGirBaseClass;\n",
     "typedef struct _GidgenGirShape GidgenGirShape;\n",
@@ -286,9 +286,9 @@ unittest
   // The parent struct is defined before the struct of its subclass
   assert(h.indexOf("struct _GidgenGirBase\n") < h.indexOf("struct _GidgenGirChild\n"));
 
-  // The GIR lists the header, or the headers of GirInfo (the first one is the name of the header)
-  assert(girXml!(info, feat_export_gir).canFind(`<c:include name="gidgen_gir.h"/>`));
-  assert(girHeader!(GirInfo("GidgenGir", "1.0", "x.so", ["mylib/gir.h", "extra.h"]), feat_export_gir)
+  // The GIR lists the header, or the headers of DigGirInfo (the first one is the name of the header)
+  assert(digGirXml!(info, feat_export_gir).canFind(`<c:include name="gidgen_gir.h"/>`));
+  assert(digGirHeader!(DigGirInfo("GidgenGir", "x.so", ["mylib/gir.h", "extra.h"], null, "1.0"), feat_export_gir)
     .canFind("#ifndef MYLIB_GIR_H\n#define MYLIB_GIR_H\n\n#include <glib-object.h>\n#include <extra.h>\n"));
 
   // gcc accepts the header (with warnings as errors)
@@ -297,7 +297,7 @@ unittest
   scope(exit) rmdirRecurse(dir);
 
   write(buildPath(dir, "gidgen_gir.h"), h);
-  write(buildPath(dir, "gidgen_auto.h"), girHeader!(GirInfo("GidgenAuto", "1.0", "x.so"),
+  write(buildPath(dir, "gidgen_auto.h"), digGirHeader!(DigGirInfo("GidgenAuto", "x.so", null, null, "1.0"),
     imported!"feat_export_auto"));
   write(buildPath(dir, "test.c"), "#include <gidgen_gir.h>\n#include <gidgen_auto.h>\n");
   auto cflags = executeShell("pkg-config --cflags gobject-2.0");

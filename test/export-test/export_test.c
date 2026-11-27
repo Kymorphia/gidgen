@@ -1,5 +1,5 @@
 /*
- * C program test of GObjectExport: a pure C program (no D main) using GObject types exported by the D shared library
+ * C program test of DigObjectExport: a pure C program (no D main) using GObject types exported by the D shared library
  * libgidgen-export.so (source/export_lib.d). Built twice: linked against the library (direct calls of the exported
  * get_type functions) and with -DUSE_DLOPEN (the library is loaded with dlopen and its types are found by name).
  */
@@ -28,7 +28,7 @@
 static void (*collect) (void);
 static int (*live_dobjects) (void);
 static void (*emit_bumped) (void *obj, int amount);
-/* Exported C entry points of the D types (GObjectExport and GInterfaceExport), typed by the generated header */
+/* Exported C entry points of the D types (DigObjectExport and DigInterfaceExport), typed by the generated header */
 #define EXPORT_FN(name, sym) static __typeof__ (sym) *name
 EXPORT_FN (obj_get_type, gidgen_export_obj_get_type);
 EXPORT_FN (child_get_type, gidgen_export_child_get_type);
@@ -39,16 +39,16 @@ EXPORT_FN (shape_get_type, gidgen_export_shape_get_type);
 EXPORT_FN (obj_new, gidgen_export_obj_new);
 EXPORT_FN (floating_new, gidgen_export_floating_new);
 EXPORT_FN (virt_new, gidgen_export_virt_new);
-EXPORT_FN (virt_scale, gidgen_export_virt_scale); /* Invokers of @gVirtual methods */
+EXPORT_FN (virt_scale, gidgen_export_virt_scale); /* Invokers of @digVirtual methods */
 EXPORT_FN (virt_join, gidgen_export_virt_join);
 EXPORT_FN (shape_sides, gidgen_export_shape_sides);
 EXPORT_FN (shape_label, gidgen_export_shape_label);
-EXPORT_FN (virt_new_with_title, gidgen_export_virt_new_with_title); /* @gConstructor, @gMethod */
+EXPORT_FN (virt_new_with_title, gidgen_export_virt_new_with_title); /* @digConstructor, @digMethod */
 EXPORT_FN (virt_describe, gidgen_export_virt_describe);
 EXPORT_FN (virt_divide, gidgen_export_virt_divide);
 EXPORT_FN (virt_stats, gidgen_export_virt_stats);
 EXPORT_FN (virt_abi_version, gidgen_export_virt_abi_version);
-EXPORT_FN (auto_get_type, gidgen_export_auto_get_type); /* GObjectExportAll, no attributes */
+EXPORT_FN (auto_get_type, gidgen_export_auto_get_type); /* DigObjectExportAll, no attributes */
 EXPORT_FN (auto_add, gidgen_export_auto_add);
 EXPORT_FN (auto_twice, gidgen_export_auto_twice);
 
@@ -66,7 +66,7 @@ c_shape_init (gpointer iface, gpointer data)
 }
 
 /* C subclass of GidgenExportVirt overriding scale, chaining up to the parent implementation. The class struct of the
- * generated header has the new virtual methods (@gVirtual) after the class struct of the parent type. */
+ * generated header has the new virtual methods (@digVirtual) after the class struct of the parent type. */
 static gint
 c_scale (GidgenExportVirt *self, gint x)
 {
@@ -176,7 +176,7 @@ load_library (void)
          && virt_scale && virt_join && shape_sides && shape_label && virt_new_with_title && virt_describe && virt_divide
          && virt_stats && virt_abi_version && auto_get_type && auto_add && auto_twice);
   CHECK (dlsym (lib, "gidgen_export_auto_level") == NULL); /* @property accessors are properties only */
-  /* Invokers are exported by the type which declares the @gVirtual method only */
+  /* Invokers are exported by the type which declares the @digVirtual method only */
   CHECK (dlsym (lib, "gidgen_export_virt_child_scale") == NULL);
   CHECK (dlsym (lib, "gidgen_export_scale") == NULL); /* Former hand written helper */
   /* The library is not closed: GTypes are registered statically */
@@ -508,7 +508,7 @@ main (void)
     g_object_unref (vobj);
   }
 
-  /* Exported methods (@gMethod), constructors (@gConstructor) and functions: strings, NULL, GError, out values */
+  /* Exported methods (@digMethod), constructors (@digConstructor) and functions: strings, NULL, GError, out values */
   {
     GObject *vobj;
     GidgenExportVirt *same = NULL;
@@ -521,7 +521,7 @@ main (void)
     str = virt_describe (VIRT (vobj), "Mr");
     CHECK (strcmp (str, "Mr T") == 0);
     g_free (str); /* Transfer full */
-    str = virt_describe (VIRT (vobj), NULL); /* @gNullable */
+    str = virt_describe (VIRT (vobj), NULL); /* @digNullable */
     CHECK (strcmp (str, "T") == 0);
     g_free (str);
 
@@ -553,7 +553,7 @@ main (void)
     CHECK (vweak == 1);
   }
 
-  /* Auto-exported type (GObjectExportAll): methods, functions and properties without attributes */
+  /* Auto-exported type (DigObjectExportAll): methods, functions and properties without attributes */
   {
     GObject *aobj;
     GParamSpec *pspec;

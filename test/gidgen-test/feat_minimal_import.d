@@ -1,13 +1,13 @@
-/// @gSignal connect methods must compile when the user module does not import gulong.
+/// @digSignal connect methods must compile when the user module does not import gulong.
 module feat_minimal_import;
 
-import gid.gobject2.object : GObjectSubclass, ObjectWrap, gSignal;
+import gid.gobject2.object : DigSubclass, ObjectWrap, digSignal;
 
 class MinimalSig : ObjectWrap
 {
-  mixin GObjectSubclass!"GidgenTestMinimalSig";
+  mixin DigSubclass!"GidgenTestMinimalSig";
 
-  @gSignal void ping() {}
+  @digSignal void ping() {}
 }
 
 unittest

@@ -1,4 +1,4 @@
-/// New virtual methods declared with @gVirtual on GObjectSubclass classes
+/// New virtual methods declared with @digVirtual on DigSubclass classes
 module feat_virtual;
 
 import core.thread : Thread;
@@ -6,7 +6,7 @@ import gid.gidgenfeat1.object : FeatObject = ObjectWrap;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import gid.core.utils : GidCallbackExceptionInfo, setCallbackExceptionHandler;
-import gid.gobject2.object : GObjectSubclass, ObjectWrap, gVirtual;
+import gid.gobject2.object : DigSubclass, ObjectWrap, digVirtual;
 import std.conv : to;
 import std.typecons : No, Yes;
 
@@ -28,59 +28,59 @@ enum VBig : ulong
 /// Class with a new virtual method of each supported kind
 class VObj : FeatObject
 {
-  mixin GObjectSubclass!"GidgenTestVObj";
+  mixin DigSubclass!"GidgenTestVObj";
 
   int pings;
   string seen;
   FeatObject seenObj;
 
-  @gVirtual protected void vfuncPing()
+  @digVirtual protected void vfuncPing()
   {
     pings++;
   }
 
-  @gVirtual protected int vfuncAdd(int a, int b)
+  @digVirtual protected int vfuncAdd(int a, int b)
   {
     return a + b;
   }
 
-  @gVirtual protected bool vfuncFlip(bool val)
+  @digVirtual protected bool vfuncFlip(bool val)
   {
     return !val;
   }
 
-  @gVirtual protected double vfuncNums(byte a, ubyte b, short c, ushort d, int e, uint f, long g, ulong h, float i, double j)
+  @digVirtual protected double vfuncNums(byte a, ubyte b, short c, ushort d, int e, uint f, long g, ulong h, float i, double j)
   {
     return a + b + c + d + e + f + g + h + i + j;
   }
 
-  @gVirtual protected byte vfuncRetByte(byte x) { return cast(byte)(x + 1); }
-  @gVirtual protected ubyte vfuncRetUByte(ubyte x) { return cast(ubyte)(x + 1); }
-  @gVirtual protected short vfuncRetShort(short x) { return cast(short)(x + 1); }
-  @gVirtual protected ushort vfuncRetUShort(ushort x) { return cast(ushort)(x + 1); }
-  @gVirtual protected uint vfuncRetUInt(uint x) { return x + 1; }
-  @gVirtual protected long vfuncRetLong(long x) { return x + 1; }
-  @gVirtual protected ulong vfuncRetULong(ulong x) { return x + 1; }
-  @gVirtual protected float vfuncRetFloat(float x) { return x + 0.5f; }
-  @gVirtual protected double vfuncRetDouble(double x) { return x + 0.5; }
+  @digVirtual protected byte vfuncRetByte(byte x) { return cast(byte)(x + 1); }
+  @digVirtual protected ubyte vfuncRetUByte(ubyte x) { return cast(ubyte)(x + 1); }
+  @digVirtual protected short vfuncRetShort(short x) { return cast(short)(x + 1); }
+  @digVirtual protected ushort vfuncRetUShort(ushort x) { return cast(ushort)(x + 1); }
+  @digVirtual protected uint vfuncRetUInt(uint x) { return x + 1; }
+  @digVirtual protected long vfuncRetLong(long x) { return x + 1; }
+  @digVirtual protected ulong vfuncRetULong(ulong x) { return x + 1; }
+  @digVirtual protected float vfuncRetFloat(float x) { return x + 0.5f; }
+  @digVirtual protected double vfuncRetDouble(double x) { return x + 0.5; }
 
-  @gVirtual protected VColor vfuncNext(VColor c)
+  @digVirtual protected VColor vfuncNext(VColor c)
   {
     return c == VColor.Blue ? VColor.Red : cast(VColor)(c + 1);
   }
 
-  @gVirtual protected VBig vfuncBig(VBig v)
+  @digVirtual protected VBig vfuncBig(VBig v)
   {
     return v == VBig.Small ? VBig.Large : VBig.Small;
   }
 
-  @gVirtual protected void vfuncDescribe(string text, FeatObject obj, string nothing)
+  @digVirtual protected void vfuncDescribe(string text, FeatObject obj, string nothing)
   {
     seen = text ~ (nothing is null ? "|null" : "|set");
     seenObj = obj;
   }
 
-  @gVirtual protected int vfuncThrows()
+  @digVirtual protected int vfuncThrows()
   {
     throw new Exception("boom");
   }
@@ -89,7 +89,7 @@ class VObj : FeatObject
 /// Subclass that overrides vfuncs and chains up, and declares a new one
 class VChild : VObj
 {
-  mixin GObjectSubclass!"GidgenTestVChild";
+  mixin DigSubclass!"GidgenTestVChild";
 
   override protected void vfuncPing()
   {
@@ -107,7 +107,7 @@ class VChild : VObj
     super.vfuncDescribe(text ~ "!", obj, nothing);
   }
 
-  @gVirtual protected int vfuncExtra(int x)
+  @digVirtual protected int vfuncExtra(int x)
   {
     return x + 100;
   }
@@ -116,13 +116,13 @@ class VChild : VObj
 /// Grand child with no overrides and no new vfuncs
 class VGrandChild : VChild
 {
-  mixin GObjectSubclass!"GidgenTestVGrandChild";
+  mixin DigSubclass!"GidgenTestVGrandChild";
 }
 
 /// Grand child that overrides a vfunc of the child that was declared by the child
 class VOther : VChild
 {
-  mixin GObjectSubclass!"GidgenTestVOther";
+  mixin DigSubclass!"GidgenTestVOther";
 
   override protected int vfuncExtra(int x)
   {
@@ -320,24 +320,24 @@ unittest
   assert(__traits(compiles, {
     static class Good : ObjectWrap
     {
-      mixin GObjectSubclass!"GidgenTestGoodV";
-      @gVirtual protected int vfuncOk(string s, VColor c, ObjectWrap o) { return 0; }
+      mixin DigSubclass!"GidgenTestGoodV";
+      @digVirtual protected int vfuncOk(string s, VColor c, ObjectWrap o) { return 0; }
     }
   }));
 
   assert(!__traits(compiles, {
     static class BadName : ObjectWrap
     {
-      mixin GObjectSubclass!"GidgenTestBadVName";
-      @gVirtual protected void doIt() {}
+      mixin DigSubclass!"GidgenTestBadVName";
+      @digVirtual protected void doIt() {}
     }
   }), "Name must start with vfunc and an upper case letter");
 
   assert(!__traits(compiles, {
     static class BadReturn : ObjectWrap
     {
-      mixin GObjectSubclass!"GidgenTestBadVReturn";
-      @gVirtual protected string vfuncName() { return null; }
+      mixin DigSubclass!"GidgenTestBadVReturn";
+      @digVirtual protected string vfuncName() { return null; }
     }
     BadReturn.vfuncName;
   }), "Strings can't be returned");
@@ -345,16 +345,16 @@ unittest
   assert(!__traits(compiles, {
     static class BadParam : ObjectWrap
     {
-      mixin GObjectSubclass!"GidgenTestBadVParam";
-      @gVirtual protected void vfuncRef(ref int x) {}
+      mixin DigSubclass!"GidgenTestBadVParam";
+      @digVirtual protected void vfuncRef(ref int x) {}
     }
   }), "ref parameters");
 
   assert(!__traits(compiles, {
     static class BadType : ObjectWrap
     {
-      mixin GObjectSubclass!"GidgenTestBadVType";
-      @gVirtual protected void vfuncArr(int[] x) {}
+      mixin DigSubclass!"GidgenTestBadVType";
+      @digVirtual protected void vfuncArr(int[] x) {}
     }
   }), "Arrays");
 }

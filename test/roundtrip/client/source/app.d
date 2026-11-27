@@ -1,5 +1,5 @@
 /**
- * Round trip test of the GIR export: uses the GObjectExport test libraries (libgidgen-export.so and
+ * Round trip test of the GIR export: uses the DigObjectExport test libraries (libgidgen-export.so and
  * libgidgen-mixer.so) through the D bindings gidgen generated from the GIRs they wrote, like any C library. The D
  * sources of the libraries are not used.
  */
@@ -12,7 +12,7 @@ import gid.glib2.error : ErrorWrap;
 import gid.gobject2.c.functions : g_signal_emit_by_name;
 import gid.gobject2.c.types : GObject;
 import gid.gobject2.initially_unowned : InitiallyUnowned;
-import gid.gobject2.object : GObjectSubclass, ObjectWrap;
+import gid.gobject2.object : DigSubclass, ObjectWrap;
 import gid.gobject2.param_spec : ParamSpec;
 import gid.gidgenfeat1.object : FeatObject = ObjectWrap;
 import gidgrt.gidgenexport1.auto_ : Auto;
@@ -32,7 +32,7 @@ extern(C) void gidgen_export_collect() nothrow;
 /// D subclass of the exported class, overriding its virtual methods
 class ClientVirt : Virt
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   string joined;
 
@@ -55,7 +55,7 @@ class ClientVirt : Virt
 /// D implementation of the exported interface
 class ClientShape : ObjectWrap, Shape
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
   mixin ShapeT;
 
   string text;
@@ -79,7 +79,7 @@ class ClientShape : ObjectWrap, Shape
 /// D subclass of a class of the second library, which is a subclass of the first library's class
 class ClientFancy : FancyVirt
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   int id;
 

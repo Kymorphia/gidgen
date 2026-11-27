@@ -1,4 +1,4 @@
-/// GObjectExport tests: exported get_type C functions, exact GType names, C created instances (also from threads
+/// DigObjectExport tests: exported get_type C functions, exact GType names, C created instances (also from threads
 /// created by C) and the D runtime thread attach helpers. The C program test without a D main() is in
 /// ../export-test/.
 module feat_export;
@@ -19,13 +19,13 @@ import gid.glib2.c.types;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import GObj = gid.gobject2.object;
-import gid.gobject2.object : GObjectExport;
+import gid.gobject2.object : DigObjectExport;
 import std.string : fromStringz;
 
 /// Exported D subclass with the default get_type symbol name
 class ExportObj : FeatObject
 {
-  mixin GObjectExport!("GidgenTest", "ExportObj");
+  mixin DigObjectExport!("GidgenTest", "ExportObj");
 
   int initValue;
   bool ctorOnAttachedThread; // Constructor ran on a thread attached to the D runtime
@@ -51,7 +51,7 @@ class ExportObj : FeatObject
 /// Exported D subclass with a custom get_type symbol name
 class ExportCustom : FeatObject
 {
-  mixin GObjectExport!("GidgenTest", "ExportCustom", "gidgen_test_custom_type_fn");
+  mixin DigObjectExport!("GidgenTest", "ExportCustom", "gidgen_test_custom_type_fn");
 
   this()
   {
@@ -62,7 +62,7 @@ class ExportCustom : FeatObject
 /// Exported D subclass with a GType name which is already registered (GidgenFeatObject)
 class ExportDup : FeatObject
 {
-  mixin GObjectExport!("Gidgen", "FeatObject", "gidgen_test_dup_get_type");
+  mixin DigObjectExport!("Gidgen", "FeatObject", "gidgen_test_dup_get_type");
 
   this()
   {
@@ -237,7 +237,7 @@ private __gshared int probeDtors;
 /// Class which is never constructed, its destructor must not run for the class map probe objects
 class ProbeVictim : FeatObject
 {
-  mixin GObjectExport!("GidgenTest", "ProbeVictim");
+  mixin DigObjectExport!("GidgenTest", "ProbeVictim");
 
   this()
   {

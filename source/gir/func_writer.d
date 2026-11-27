@@ -1175,9 +1175,9 @@ class FuncWriter
 
     // Add "override" for methods of an interface mixin template or if an ancestor/iface has a method with the same name
     // Add nothrow if the function itself does not throw (virtual methods are not nothrow, so that D overrides can throw)
-    // Interface vfunc methods are marked with GidIfaceVfunc, which overrides don't have (see Structure.writeIfaceVfuncInstallers)
+    // Interface vfunc methods are marked with _gidIfaceVfunc, which overrides don't have (see Structure.writeIfaceVfuncInstallers)
     if (isVfunc && moduleType == ModuleType.IfaceTemplate)
-      writer ~= "@(gid.gobject2.object.GidIfaceVfunc)";
+      writer ~= "@(gid.gobject2.object._gidIfaceVfunc)";
 
     writer ~= overrideStr ~ (func.funcType == FuncType.VirtualMethod ? "protected "d : ""d) ~ decl
       ~ (func.throws || func.funcType == FuncType.VirtualMethod ? ""d : " nothrow"d);
@@ -1185,11 +1185,11 @@ class FuncWriter
     writer ~= "{";
 
     // Primary constructors of GObject classes create an instance of the D subclass GType when constructing a D
-    // subclass which uses the GObjectSubclass mixin (see ObjectWrap._newDSubclassGObject)
+    // subclass which uses the DigSubclass mixin (see ObjectWrap._newDSubclassGObject)
     auto dSubclassCtor = isDSubclassCtor;
 
     if (dSubclassCtor)
-      writer ~= ["if (_usesDSubclassGType) // D subclass GType (see gid.gobject2.object.GObjectSubclass)", "{",
+      writer ~= ["if (_usesDSubclassGType) // D subclass GType (see gid.gobject2.object.DigSubclass)", "{",
         "this(_newDSubclassGObject(_dSubclassGType" ~ dSubclassArgsIgnored ~ "), Yes.Take);", "}", "else", "{"];
 
     if (preCall.length > 0)

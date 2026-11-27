@@ -1,5 +1,5 @@
 /// GidgenFeat interface virtual method override tests: D overrides installed in the interface structures of D subclass
-/// GTypes (interface_init, see GObjectSubclass)
+/// GTypes (interface_init, see DigSubclass)
 module feat_iface_vfunc;
 
 import gid.gidgenfeat1.c.functions;
@@ -16,7 +16,7 @@ import gid.glib2.c.functions : g_quark_from_string;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import GObj = gid.gobject2.object;
-import gid.gobject2.object : GObjectSubclass;
+import gid.gobject2.object : DigSubclass;
 import std.typecons : No;
 
 private GidgenFeatIfaceInterface* ifaceOf(GType type)
@@ -32,7 +32,7 @@ private GidgenFeatIface* cIface(GObj.ObjectWrap obj)
 /// Case A: D subclass of a C class implementing the interface, overriding its vfuncs and chaining up
 class DFeat : FeatObject
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   this(int value)
   {
@@ -59,7 +59,7 @@ class DFeat : FeatObject
 /// Case A, second level D subclass with its own GType
 class DFeatChild : DFeat
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   this(int value)
   {
@@ -75,7 +75,7 @@ class DFeatChild : DFeat
 /// Case A, overriding a single interface vfunc
 class DFeatPartial : FeatObject
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   this(int value = 2)
   {
@@ -91,7 +91,7 @@ class DFeatPartial : FeatObject
 /// Case A, no interface vfunc overrides (interface not added to the D GType)
 class DFeatNone : FeatObject
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   this()
   {
@@ -102,7 +102,7 @@ class DFeatNone : FeatObject
 class DImpl : GObj.ObjectWrap, Iface
 {
   mixin IfaceT!();
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   int base = 7;
 
@@ -128,7 +128,7 @@ class DImpl : GObj.ObjectWrap, Iface
 /// Case B, second level D subclass overriding an implementation
 class DImplChild : DImpl
 {
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   override protected int vfuncGetId()
   {
@@ -140,7 +140,7 @@ class DImplChild : DImpl
 class DImplPartial : GObj.ObjectWrap, Iface
 {
   mixin IfaceT!();
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   protected int vfuncGetId()
   {
@@ -154,7 +154,7 @@ class DChildImpl : GObj.ObjectWrap, ChildIface
 {
   mixin IfaceT!();
   mixin ChildIfaceT!();
-  mixin GObjectSubclass;
+  mixin DigSubclass;
 
   protected int vfuncGetLevel()
   {

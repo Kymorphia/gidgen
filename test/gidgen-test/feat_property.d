@@ -1,4 +1,4 @@
-/// GObject property tests for @gProperty on GObjectSubclass classes
+/// GObject property tests for @digProperty on DigSubclass classes
 module feat_property;
 
 import core.memory : GC;
@@ -9,7 +9,7 @@ import gid.glib2.c.functions : g_free, g_main_context_iteration;
 import gid.glib2.variant : Variant;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
-import gid.gobject2.object : GObjectSubclass, ObjectWrap, gProperty, gNotifyAlways;
+import gid.gobject2.object : DigSubclass, ObjectWrap, digProperty, digNotifyAlways;
 import gid.gobject2.types : GTypeEnum, ParamFlags;
 import gid.gobject2.value : Value, getVal, setVal;
 import std.string : fromStringz, toStringz;
@@ -50,32 +50,32 @@ shared static this()
 /// Class with a property of each supported kind, plus construct / construct-only / explicit-notify
 class PropObj : FeatObject
 {
-  mixin GObjectSubclass!"GidgenTestPropObj";
+  mixin DigSubclass!"GidgenTestPropObj";
 
-  @gProperty bool on = true;
-  @gProperty byte tiny = -3;
-  @gProperty ubyte utiny = 7;
-  @gProperty short small = -200;
-  @gProperty ushort usmall = 200;
-  @gProperty int count = 1;
-  @gProperty uint ucount = 2;
-  @gProperty long big = -3;
-  @gProperty ulong ubig = 4;
-  @gProperty float frac = 1.5f;
-  @gProperty double precise = 2.25;
-  @gProperty string name = "n";
-  @gProperty("full-name") string fullName = "fn";
-  @(gProperty.create(typeName: "GidgenTestPropColor")) PropColor color = PropColor.Red;
-  @(gProperty.create(typeName: "GidgenTestPropStyle")) PropStyle style = PropStyle.None;
-  @gProperty Variant data;
-  @gProperty FeatObject peer;
-  @gProperty(ParamFlags.Construct) int constructVal = 10;
-  @gProperty(ParamFlags.Readwrite | ParamFlags.ConstructOnly) int constructOnly = 20;
+  @digProperty bool on = true;
+  @digProperty byte tiny = -3;
+  @digProperty ubyte utiny = 7;
+  @digProperty short small = -200;
+  @digProperty ushort usmall = 200;
+  @digProperty int count = 1;
+  @digProperty uint ucount = 2;
+  @digProperty long big = -3;
+  @digProperty ulong ubig = 4;
+  @digProperty float frac = 1.5f;
+  @digProperty double precise = 2.25;
+  @digProperty string name = "n";
+  @digProperty("full-name") string fullName = "fn";
+  @(digProperty.create(typeName: "GidgenTestPropColor")) PropColor color = PropColor.Red;
+  @(digProperty.create(typeName: "GidgenTestPropStyle")) PropStyle style = PropStyle.None;
+  @digProperty Variant data;
+  @digProperty FeatObject peer;
+  @digProperty(ParamFlags.Construct) int constructVal = 10;
+  @digProperty(ParamFlags.Readwrite | ParamFlags.ConstructOnly) int constructOnly = 20;
 
   private int _level = 5;
   int levelSets;
 
-  @gProperty @property int level()
+  @digProperty @property int level()
   {
     return _level;
   }
@@ -88,16 +88,16 @@ class PropObj : FeatObject
   }
 
   private int _hidden = 3;
-  @gProperty(ParamFlags.Readable) @property int hidden()
+  @digProperty(ParamFlags.Readable) @property int hidden()
   {
     return _hidden;
   }
 
-  @gProperty(ParamFlags.Readwrite | ParamFlags.ExplicitNotify) int quiet;
-  @gProperty @gNotifyAlways int noisy = 1;
+  @digProperty(ParamFlags.Readwrite | ParamFlags.ExplicitNotify) int quiet;
+  @digProperty @digNotifyAlways int noisy = 1;
 
   private int _secret;
-  @gProperty @property int secret(int v)
+  @digProperty @property int secret(int v)
   {
     _secret = v;
     return v;

@@ -1,4 +1,4 @@
-/// GObject signal tests for @gSignal on GObjectSubclass classes
+/// GObject signal tests for @digSignal on DigSubclass classes
 module feat_signal;
 
 import core.memory : GC;
@@ -9,7 +9,7 @@ import gid.glib2.variant : Variant;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
 import gid.core.utils : GidCallbackExceptionInfo, setCallbackExceptionHandler;
-import gid.gobject2.object : GObjectSubclass, ObjectWrap, gSignalAccumulator, gSignal;
+import gid.gobject2.object : DigSubclass, ObjectWrap, DigAccumulator, digSignal;
 import gid.gobject2.types : GTypeEnum, SignalFlags;
 import std.string : fromStringz, toStringz;
 import std.typecons : No, Yes;
@@ -49,7 +49,7 @@ shared static this()
 /// Class with signals of the supported kinds
 class SigObj : FeatObject
 {
-  mixin GObjectSubclass!"GidgenTestSigObj";
+  mixin DigSubclass!"GidgenTestSigObj";
 
   string log;
   int lastCount;
@@ -57,60 +57,60 @@ class SigObj : FeatObject
   int defaultHandled;
   int actionTotal;
 
-  @gSignal void ping()
+  @digSignal void ping()
   {
     log ~= "d";
   }
 
-  @gSignal void updated(int count, string reason)
+  @digSignal void updated(int count, string reason)
   {
     lastCount = count;
     lastReason = reason;
   }
 
-  @gSignal void valueSet() {}
+  @digSignal void valueSet() {}
 
-  @gSignal void risky()
+  @digSignal void risky()
   {
     throw new Exception("default handler");
   }
 
-  @gSignal("custom-name") void renamed() {}
+  @digSignal("custom-name") void renamed() {}
 
-  @gSignal(SignalFlags.Detailed | SignalFlags.RunFirst) void tagged(string text)
+  @digSignal(SignalFlags.Detailed | SignalFlags.RunFirst) void tagged(string text)
   {
     log ~= "d";
   }
 
-  @gSignal(SignalFlags.Action) void doIt(int x)
+  @digSignal(SignalFlags.Action) void doIt(int x)
   {
     actionTotal += x;
   }
 
-  @gSignal void allTypes(bool a, byte b, ubyte c, short d, ushort e, int f, uint g, long h, ulong i, float j,
+  @digSignal void allTypes(bool a, byte b, ubyte c, short d, ushort e, int f, uint g, long h, ulong i, float j,
     double k, string l) {}
 
-  @(gSignal.create(typeNames: ["GidgenTestSigColor", "GidgenTestSigStyle"])) void enums(SigColor c, SigStyle s) {}
+  @(digSignal.create(typeNames: ["GidgenTestSigColor", "GidgenTestSigStyle"])) void enums(SigColor c, SigStyle s) {}
 
-  @gSignal void objects(FeatObject o, Bytes b, Variant v) {}
+  @digSignal void objects(FeatObject o, Bytes b, Variant v) {}
 
-  @gSignal bool handled(int what)
+  @digSignal bool handled(int what)
   {
     defaultHandled++;
     return false;
   }
 
-  @gSignal(gSignalAccumulator.Last) int lastWins(int x)
+  @digSignal(DigAccumulator.Last) int lastWins(int x)
   {
     return -1;
   }
 
-  @gSignal(gSignalAccumulator.FirstWins) int firstWins(int x)
+  @digSignal(DigAccumulator.FirstWins) int firstWins(int x)
   {
     return 100;
   }
 
-  @(gSignal.create(accumulator: "sum")) int summed(int x)
+  @(digSignal.create(accumulator: "sum")) int summed(int x)
   {
     return 1;
   }
@@ -121,17 +121,17 @@ class SigObj : FeatObject
     return true;
   }
 
-  @gSignal string describe(string s)
+  @digSignal string describe(string s)
   {
     return "default:" ~ s;
   }
 
-  @gSignal FeatObject makeObj()
+  @digSignal FeatObject makeObj()
   {
     return null;
   }
 
-  @(gSignal.create(typeNames: ["GidgenTestSigColor", "GidgenTestSigColor"])) SigColor pick(SigColor c)
+  @(digSignal.create(typeNames: ["GidgenTestSigColor", "GidgenTestSigColor"])) SigColor pick(SigColor c)
   {
     return c;
   }
@@ -140,7 +140,7 @@ class SigObj : FeatObject
 /// Subclass of a subclass: adds a signal, overrides a default handler
 class SigChild : SigObj
 {
-  mixin GObjectSubclass!"GidgenTestSigChild";
+  mixin DigSubclass!"GidgenTestSigChild";
 
   int childPings;
 
@@ -151,7 +151,7 @@ class SigChild : SigObj
     log ~= "c";
   }
 
-  @gSignal void childEvent(int x) {}
+  @digSignal void childEvent(int x) {}
 }
 
 // Emit a signal by (detailed) name like g_signal_emit_by_name() (which is variadic and not bound), returns the
