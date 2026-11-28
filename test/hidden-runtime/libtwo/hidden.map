@@ -1,0 +1,6 @@
+{
+  global:
+    gidgen_two_*;
+  local:
+    *;
+};

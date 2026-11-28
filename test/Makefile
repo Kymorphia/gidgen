@@ -14,12 +14,15 @@
 #   GidgenMixer - D shared library in export-mixer/ using the GidgenExport types from another namespace
 #   Round trip - gidgen generates D bindings from the GIRs which GidgenExport and GidgenMixer write, used by the D
 #                program roundtrip/client like the bindings of any C library
+#   Hidden runtime - two DigObjectExport libraries in hidden-runtime/, each with a private static D runtime, loaded
+#                together by a C program and a D program through the C API
 #
 # GLib critical warnings are made fatal (G_DEBUG=fatal-criticals) so that they fail the tests.
 #
 # Targets:
-#   run-test          Build and run the unittests, the DigObjectExport C program test, and the external dependency
-#                     repository test (ext-test)
+#   run-test          Build and run the unittests, the DigObjectExport C program test, the external dependency
+#                     repository test (ext-test), and the hidden private-runtime test
+#   run-test-hidden-runtime  Two libraries with a private static D runtime, loaded by a C program and a D program
 #   run-test-export   Build and run the DigObjectExport C program test only
 #   run-test-gir      Write the GIRs of the DigObjectExport test libraries, compile them to typelibs and use the
 #                     libraries from Python (needs g-ir-compiler and PyGObject)
@@ -69,10 +72,24 @@ run-test: unit-test build-test ext-test
 	cd gidgen-test && $(DUB) build -q --compiler=$(DC) --config=loader-override
 	cd gidgen-test && LD_LIBRARY_PATH="$$(pwd)" G_DEBUG=fatal-criticals \
 	  GID_RTLD_LOCAL=gid.gidgenfeat1 GID_RTLD_GLOBAL=gid.shimlib1,gid.shimlib2 ./gidgen-loader-override
+	$(MAKE) run-test-hidden-runtime
 
 .PHONY: unit-test
 unit-test:
 	cd .. && $(DUB) test -q --compiler=$(DC)
+
+# Two DigObjectExport libraries, each with a private static D runtime (hidden symbols). A C program and a D program
+# load both in one process and call them through the C API.
+.PHONY: run-test-hidden-runtime
+run-test-hidden-runtime: packages/README.md
+	cd hidden-runtime/libone && $(DUB) build -q --compiler=$(DC)
+	cd hidden-runtime/libtwo && $(DUB) build -q --compiler=$(DC)
+	! nm -D hidden-runtime/libone/libgidgen-one.so | grep -q 'rt_init'
+	nm -D hidden-runtime/libone/libgidgen-one.so | grep -q 'gidgen_one_counter_new'
+	gcc $(TEST_CFLAGS) -Werror -o hidden-runtime/host hidden-runtime/host.c -ldl $(TEST_LDFLAGS)
+	cd hidden-runtime && LD_LIBRARY_PATH="libone:libtwo" G_DEBUG=fatal-criticals ./host
+	$(DC) -ofhidden-runtime/client hidden-runtime/client.d -L-ldl -L-lgobject-2.0 -L-lglib-2.0
+	cd hidden-runtime && LD_LIBRARY_PATH="libone:libtwo" G_DEBUG=fatal-criticals ./client
 
 # The C program uses the C headers written with the GIRs (gidgen_export.h, gidgen_mixer.h)
 EXPORT_CFLAGS = $(TEST_CFLAGS) -Werror -Igidgen-feat -Iexport-test
@@ -286,4 +303,4 @@ $(COV_BIN): $(GIDGEN_SOURCES)
 .PHONY: clean
 clean:
 	-rm -f gidgen-test/libgidgen-*.so* $(SHIM_LIBS) $(TEST_BIN) gidgen-test/gidgen-loader-override export-test/libgidgen-export.so export-test/export-test-* export-test/gidgen-export-gir export-test/Gidgen*-1.0.gir export-test/gidgen_*.h export-mixer/gidgen_mixer.h export-mixer/libgidgen-mixer.so export-mixer/gidgen-mixer-gir roundtrip/client/gidgen-roundtrip $(GIRS) $(MATRIX_GEN) $(MATRIX_GEN_C) $(MATRIX_MANIFEST) $(MATRIX_DEFS)
-	-rm -rf packages defs coverage matrix-gen/.dub export-test/.dub export-test/typelib export-mixer/.dub roundtrip/out roundtrip/client/.dub ext-child/out ext-child/out-bad ext-child/out-noshims ext-child/out-stale ext-child/*.err
+	-rm -rf packages defs coverage matrix-gen/.dub export-test/.dub export-test/typelib export-mixer/.dub roundtrip/out roundtrip/client/.dub ext-child/out ext-child/out-bad ext-child/out-noshims ext-child/out-stale ext-child/*.err hidden-runtime/libone/.dub hidden-runtime/libtwo/.dub hidden-runtime/host hidden-runtime/client hidden-runtime/libone/*.so hidden-runtime/libtwo/*.so

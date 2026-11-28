@@ -1,0 +1,19 @@
+{
+  "name": "gidgen-one",
+  "description": "Hidden private D runtime test library",
+  "license": "MIT",
+  "targetType": "dynamicLibrary",
+  "targetName": "gidgen-one",
+  "sourcePaths": ["source"],
+  "dflags-ldc": [
+    "-link-defaultlib-shared=false",
+    "-fvisibility=hidden"
+  ],
+  "lflags": [
+    "-Wl,--exclude-libs,ALL",
+    "-Wl,--version-script=$PACKAGE_DIR/hidden.map"
+  ],
+  "dependencies": {
+    "gidg:glib2": { "path": "../.." }
+  }
+}

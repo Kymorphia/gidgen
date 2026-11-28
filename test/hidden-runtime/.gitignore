@@ -1,0 +1,7 @@
+/host
+/client
+/client.o
+libone/*.so
+libtwo/*.so
+libone/.dub/
+libtwo/.dub/
