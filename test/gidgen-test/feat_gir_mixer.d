@@ -120,20 +120,29 @@ unittest
   static assert(_dNamespaceStrings(["1..0"]).error.canFind("invalid GIR version"));
   static assert(_dNamespaceStrings(["1.0a"]).error.canFind("invalid GIR version"));
   static assert(_dNamespaceStrings(["my-lib"]).error.canFind("invalid C symbol prefix"));
+  static assert(_dNamespaceStrings(["foo/bar.h"]).header == "foo/bar.h" && _dNamespaceStrings(["foo/bar.h"]).prefix is null);
+  static assert(_dNamespaceStrings(["1.0", "mylib", "foo/mylib.h"]).nsVersion == "1.0"
+    && _dNamespaceStrings(["1.0", "mylib", "foo/mylib.h"]).prefix == "mylib"
+    && _dNamespaceStrings(["1.0", "mylib", "foo/mylib.h"]).header == "foo/mylib.h");
+  static assert(_dNamespaceStrings(["a.h", "b.h"]).error.canFind("more than one C header"));
+  static assert(_dNamespaceStrings(["../x.h"]).error.canFind("invalid C header"));
 
   // All the forms compile
   static assert(__traits(compiles, { struct S { mixin DigNamespace!("Ns1"); } }));
   static assert(__traits(compiles, { struct S { mixin DigNamespace!("Ns1", "1.0"); static assert(_gidNamespaceVersion == "1.0"
-    && _gidSymbolPrefix == "ns1"); } }));
+    && _gidSymbolPrefix == "ns1" && _gidNamespaceHeader == "ns1.h"); } }));
   static assert(__traits(compiles, { struct S { mixin DigNamespace!("Ns1", "ns", "1.0", DigExportFlags.All, DigSkip.Error);
     static assert(_gidNamespaceVersion == "1.0" && _gidSymbolPrefix == "ns"); } }));
+  static assert(__traits(compiles, { struct S { mixin DigNamespace!("Ns1", "1.0", "foo/ns1.h");
+    static assert(_gidNamespaceHeader == "foo/ns1.h"); } }));
   static assert(__traits(compiles, { struct S { mixin DigNamespace!("Ns1", null, DigExportFlags.All);
     static assert(_gidNamespaceVersion is null && _gidSymbolPrefix == "ns1"); } }));
   static assert(!__traits(compiles, { struct S { mixin DigNamespace!("Ns1", "1.0", "2.0"); } }));
   static assert(!__traits(compiles, { struct S { mixin DigNamespace!("Ns1", "a", "b", "1.0"); } }));
+  static assert(!__traits(compiles, { struct S { mixin DigNamespace!("Ns1", "a.h", "b.h"); } }));
 }
 
-/// C header of a namespace using the types of another D namespace: includes its header (<namespace>.h)
+/// C header of a namespace using the types of another D namespace: includes its header (DigNamespace or <namespace>.h)
 unittest
 {
   import std.array : split;

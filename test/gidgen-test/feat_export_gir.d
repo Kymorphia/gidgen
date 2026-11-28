@@ -297,10 +297,12 @@ unittest
   // The parent struct is defined before the struct of its subclass
   assert(h.indexOf("struct _GidgenGirBase\n") < h.indexOf("struct _GidgenGirChild\n"));
 
-  // The GIR lists the header, or the headers of DigGirInfo (the first one is the name of the header)
+  // The GIR lists the header; extra DigGirInfo.cIncludes entries are included too
   assert(digGirXml!(info, feat_export_gir).canFind(`<c:include name="gidgen_gir.h"/>`));
-  assert(digGirHeader!(DigGirInfo("GidgenGir", "x.so", ["mylib/gir.h", "extra.h"], null, "1.0"), feat_export_gir)
-    .canFind("#ifndef MYLIB_GIR_H\n#define MYLIB_GIR_H\n\n#include <glib-object.h>\n#include <extra.h>\n"));
+  auto xmlExtra = digGirXml!(DigGirInfo("GidgenGir", "x.so", ["extra.h"], null, "1.0"), feat_export_gir);
+  assert(xmlExtra.canFind(`<c:include name="gidgen_gir.h"/>`) && xmlExtra.canFind(`<c:include name="extra.h"/>`));
+  assert(digGirHeader!(DigGirInfo("GidgenGir", "x.so", ["extra.h"], null, "1.0"), feat_export_gir)
+    .canFind("#ifndef GIDGEN_GIR_H\n#define GIDGEN_GIR_H\n\n#include <glib-object.h>\n#include <extra.h>\n"));
 
   // gcc accepts the header (with warnings as errors)
   auto dir = buildPath(tempDir, "gidgen-test-header");
