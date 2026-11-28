@@ -158,8 +158,10 @@ class Defs : Base
       auto defCode = curRepo.modDefCode[curModName];
 
       if (classState == ClassState.Pre) // Not inside class?
-      { // Is this a class declaration? Namespace modules have no class, so any class declarations are pre class code
-        auto kind = curModName in curRepo.kindSubs;
+      { // Is this a class declaration? Namespace modules have no class, so any class declarations are pre class code.
+        // //!kind is stored by type name: the //!class name, or the module name when there is no //!class.
+        auto typeName = !defCode.className.empty ? defCode.className : curModName;
+        auto kind = typeName in curRepo.kindSubs;
 
         if ((!kind || *kind != TypeKind.Namespace) && (line.startsWith("class") || line.startsWith("abstract class")))
         {
