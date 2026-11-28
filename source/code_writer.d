@@ -106,6 +106,30 @@ class CodeWriter
   }
 
   /**
+   * Insert lines immediately after every `template Name()` `{` pair.
+   * Used to add static imports inside mixin templates, which expand where they are mixed in.
+   * Params:
+   *   ins = Slice of lines to insert
+   */
+  void insertAfterTemplateOpens(dstring[] ins)
+  {
+    if (ins.empty)
+      return;
+
+    int[] pos;
+
+    foreach (i, line; lines)
+    {
+      if (i + 1 < lines.length && line.stripLeft.startsWith("template ") && line.stripRight.endsWith("()")
+          && lines[i + 1].strip == "{")
+        pos ~= cast(int)(i + 2);
+    }
+
+    foreach_reverse (p; pos)
+      insert(p, ins);
+  }
+
+  /**
    * Return the contents of the last line.
    * Returns: The last line or null if no lines have been added
    */
@@ -282,4 +306,13 @@ unittest
   auto w5 = new CodeWriter("test.d", ["a"d, "e"d]);
   w5.insert(1, ["b"d, "c"d, "d"d]);
   assert(w5.length == 5);
+
+  auto w6 = new CodeWriter("test.d", [
+    "template FooT()"d, "{"d, "  int x;"d, "}"d, ""d,
+    "template FooGidBuilderT()"d, "{"d, "  int y;"d, "}"d
+  ]);
+  w6.insertAfterTemplateOpens(["  static import gid.gobject2.object;"d, ""d]);
+  assert(w6.length == 13);
+  assert(w6.lastLine() == "}"d);
 }
+

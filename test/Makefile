@@ -22,6 +22,7 @@
 # Targets:
 #   run-test          Build and run the unittests, the DigObjectExport C program test, the external dependency
 #                     repository test (ext-test), and the hidden private-runtime test
+#   mixin-imports-test Compile user modules that mix in a binding interface (and DigSubclass) with -de
 #   run-test-hidden-runtime  Two libraries with a private static D runtime, loaded by a C program and a D program
 #   run-test-export   Build and run the DigObjectExport C program test only
 #   run-test-gir      Write the GIRs of the DigObjectExport test libraries, compile them to typelibs and use the
@@ -64,7 +65,7 @@ COV_BIN = coverage/gidgen-cov
 GLIB_SUPP = $(shell pkg-config --variable=prefix glib-2.0)/share/glib-2.0/valgrind/glib.supp
 
 .PHONY: run-test
-run-test: unit-test build-test ext-test
+run-test: unit-test build-test mixin-imports-test ext-test
 	cd gidgen-test && LD_LIBRARY_PATH="$$(pwd)" G_DEBUG=fatal-criticals ./$(notdir $(TEST_BIN))
 	$(MAKE) run-test-export
 	$(MAKE) run-test-gir
@@ -73,6 +74,19 @@ run-test: unit-test build-test ext-test
 	cd gidgen-test && LD_LIBRARY_PATH="$$(pwd)" G_DEBUG=fatal-criticals \
 	  GID_RTLD_LOCAL=gid.gidgenfeat1 GID_RTLD_GLOBAL=gid.shimlib1,gid.shimlib2 ./gidgen-loader-override
 	$(MAKE) run-test-hidden-runtime
+
+# User modules outside the binding that mix in a binding interface and DigSubclass, compiled with
+# -de (deprecations as errors). One imports the versioned modules, the other the unversioned shims.
+# The modules do not import gid.gobject2.object themselves (a local base class does).
+.PHONY: mixin-imports-test
+mixin-imports-test: packages/README.md
+	mkdir -p mixin-imports/out
+	$(DC) -de -c -od=mixin-imports/out -of=mixin-imports/out/versioned.o \
+	  -Ipackages/gidgenfeat1 -Ipackages/glib2 -Imixin-imports \
+	  mixin-imports/base.d mixin-imports/versioned.d
+	$(DC) -de -c -od=mixin-imports/out -of=mixin-imports/out/unversioned.o \
+	  -Ipackages/gidgenfeat1 -Ipackages/glib2 -Imixin-imports \
+	  mixin-imports/base.d mixin-imports/unversioned.d
 
 .PHONY: unit-test
 unit-test:
@@ -303,4 +317,4 @@ $(COV_BIN): $(GIDGEN_SOURCES)
 .PHONY: clean
 clean:
 	-rm -f gidgen-test/libgidgen-*.so* $(SHIM_LIBS) $(TEST_BIN) gidgen-test/gidgen-loader-override export-test/libgidgen-export.so export-test/export-test-* export-test/gidgen-export-gir export-test/Gidgen*-1.0.gir export-test/gidgen_*.h export-mixer/gidgen_mixer.h export-mixer/libgidgen-mixer.so export-mixer/gidgen-mixer-gir roundtrip/client/gidgen-roundtrip $(GIRS) $(MATRIX_GEN) $(MATRIX_GEN_C) $(MATRIX_MANIFEST) $(MATRIX_DEFS)
-	-rm -rf packages defs coverage matrix-gen/.dub export-test/.dub export-test/typelib export-mixer/.dub roundtrip/out roundtrip/client/.dub ext-child/out ext-child/out-bad ext-child/out-noshims ext-child/out-stale ext-child/*.err hidden-runtime/libone/.dub hidden-runtime/libtwo/.dub hidden-runtime/host hidden-runtime/client hidden-runtime/libone/*.so hidden-runtime/libtwo/*.so
+	-rm -rf packages defs coverage mixin-imports/out matrix-gen/.dub export-test/.dub export-test/typelib export-mixer/.dub roundtrip/out roundtrip/client/.dub ext-child/out ext-child/out-bad ext-child/out-noshims ext-child/out-stale ext-child/*.err hidden-runtime/libone/.dub hidden-runtime/libtwo/.dub hidden-runtime/host hidden-runtime/client hidden-runtime/libone/*.so hidden-runtime/libtwo/*.so

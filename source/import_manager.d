@@ -182,6 +182,15 @@ final class ImportManager
   }
 
   /**
+   * Module names in this import set, sorted.
+   * Returns: The imported module names
+   */
+  dstring[] modules()
+  {
+    return importHash.keys.sort.array;
+  }
+
+  /**
    * Write import statements to a code writer.
    * Params:
    *   writer = The code writer to write to

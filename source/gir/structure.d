@@ -749,6 +749,9 @@ final class Structure : TypeNode
     if (kind == TypeKind.Interface || kind == TypeKind.Object)
       importManager.add("gid.gobject2.gid_builder");
 
+    if (isIfaceTemplate) // Mixin templates use FQNs such as gid.gobject2.object._gidGenerated
+      importManager.add("gid.gobject2.object");
+
     if (!(defCode.inhibitFlags & DefInhibitFlags.Imports) && kind == TypeKind.Interface)
     {
       if (isIfaceTemplate) // The mixin refers to its interface (fully qualified), which a selective import of it hides
@@ -881,8 +884,10 @@ final class Structure : TypeNode
       writer ~= defCode.postClass;
 
     if (!(defCode.inhibitFlags & DefInhibitFlags.Imports))
-    {
-      auto imports = importManager.generate(isIfaceTemplate ? "public " : ""); // Interface templates use public imports so they are conveyed to the object they are mixed into
+    { // Public imports convey unqualified names to the object the template is mixed into.
+      // Fully qualified names still need the module imported where the mixin is expanded (or a
+      // static import in the template itself); public import in this file is not enough.
+      auto imports = importManager.generate(isIfaceTemplate ? "public " : "");
 
       if (imports.length)
         imports ~= "";
@@ -890,7 +895,41 @@ final class Structure : TypeNode
       writer.insert(cast(int)importLine, imports);
     }
 
+    if (isIfaceTemplate)
+    {
+      auto staticImports = mixinStaticImportLines;
+
+      if (staticImports.length)
+        writer.insertAfterTemplateOpens(staticImports);
+    }
+
     writer.write();
+  }
+
+  /**
+   * `static import` of every module an interface mixin template references by qualified name.
+   * The template body expands in the module it is mixed into, where those modules may not be imported.
+   */
+  private dstring[] mixinStaticImportLines()
+  {
+    dstring[] mods;
+
+    void add(dstring m)
+    {
+      if (m.length && !mods.canFind(m) && m != fullModuleName ~ "_mixin")
+        mods ~= m;
+    }
+
+    add("gid.core.basictypes");
+    add(fullModuleName);
+    add(fullModuleName ~ "_iface_proxy");
+    add("gid.gobject2.object");
+
+    if (importManager)
+      foreach (m; importManager.modules)
+        add(m);
+
+    return mods.map!(m => "  static import " ~ m ~ ";").array;
   }
 
   /**
