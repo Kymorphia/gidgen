@@ -182,6 +182,25 @@ gidgen_feat_iface_emit_id_changed (GidgenFeatIface *self, gint id)
   g_signal_emit (self, iface_signal_id_changed, 0, id);
 }
 
+/* ---- Orientable (interface with a property) ---- */
+
+G_DEFINE_INTERFACE (GidgenFeatOrientable, gidgen_feat_orientable, G_TYPE_OBJECT)
+
+static void
+gidgen_feat_orientable_default_init (GidgenFeatOrientableInterface *iface)
+{
+  /**
+   * GidgenFeatOrientable:orientation:
+   *
+   * The orientation (0 to 10).
+   */
+  g_object_interface_install_property (iface,
+                                       g_param_spec_int ("orientation", "Orientation", "The orientation",
+                                                         0, 10, 0,
+                                                         G_PARAM_READWRITE | G_PARAM_EXPLICIT_NOTIFY
+                                                         | G_PARAM_STATIC_STRINGS));
+}
+
 /* ---- Object ---- */
 
 typedef struct

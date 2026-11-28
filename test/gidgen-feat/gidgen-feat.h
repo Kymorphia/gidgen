@@ -83,6 +83,16 @@ gboolean gidgen_feat_iface_lookup (GidgenFeatIface *self, gint key, gint *value,
 gboolean gidgen_feat_iface_has_lookup (GidgenFeatIface *self);
 void gidgen_feat_iface_emit_id_changed (GidgenFeatIface *self, gint id);
 
+/* Interface with a property (stand-in for GtkOrientable in the tests) */
+
+#define GIDGEN_FEAT_TYPE_ORIENTABLE (gidgen_feat_orientable_get_type ())
+G_DECLARE_INTERFACE (GidgenFeatOrientable, gidgen_feat_orientable, GIDGEN_FEAT, ORIENTABLE, GObject)
+
+struct _GidgenFeatOrientableInterface
+{
+  GTypeInterface parent_iface;
+};
+
 /* Object */
 
 #define GIDGEN_FEAT_TYPE_OBJECT (gidgen_feat_object_get_type ())

@@ -803,6 +803,9 @@ final class Structure : TypeNode
         writer ~= constructProps(moduleType); // Construct property methods
     }
 
+    if (kind == TypeKind.Interface && !isIfaceTemplate)
+      writer ~= bindIfacePropMetadata; // Compile-time list of properties for DigSubclass
+
     if (kind == TypeKind.Object && !objIfaces.empty)
     {
       writer ~= "";
@@ -1416,6 +1419,33 @@ final class Structure : TypeNode
   }
 
   // Construct struct wrapper property methods
+  /**
+   * Compile-time list of this binding interface's GObject properties, used by DigSubclass to call
+   * g_object_class_override_property and to require matching D @property accessors.
+   */
+  private dstring[] bindIfacePropMetadata()
+  {
+    dstring[] lines;
+    auto props = properties.filter!(p => p.active == Active.Enabled).array;
+
+    if (props.empty)
+      return lines;
+
+    lines ~= ["", "/// GObject properties of this interface (used by DigSubclass)",
+      "alias _gidIfaceProperties = imported!\"std.meta\".AliasSeq!("];
+
+    foreach (i, p; props)
+    {
+      auto comma = i + 1 < props.length ? ","d : ""d;
+      lines ~= "  imported!\"gid.gobject2.dig_property\"._GidIfaceProp!(\"" ~ p.name ~ "\", \"" ~ p.dName
+        ~ "\", " ~ p.fullDType ~ ", " ~ (p.readable ? "true"d : "false"d) ~ ", "
+        ~ (p.writable ? "true"d : "false"d) ~ ", " ~ (p.constructOnly ? "true"d : "false"d) ~ ")" ~ comma;
+    }
+
+    lines ~= ");";
+    return lines;
+  }
+
   private dstring[] constructProps(ModuleType moduleType)
   {
     dstring[] lines;
@@ -1435,7 +1465,8 @@ final class Structure : TypeNode
               lines ~= ["", "alias "d ~ p.dName ~ " = " ~ conflictClass.fullDType ~ "." ~ p.dName ~ ";"]; // Add an alias for conflicting methods which don't conform
 
         lines ~= genPropDocs(p, PropMethodType.Getter);
-        lines ~= (outOverrideMethod ? "override "d : ""d) ~ "@property " ~ p.fullDType ~ " " ~ p.dName ~ "() nothrow";
+        lines ~= (moduleType == ModuleType.IfaceTemplate ? "@(gid.gobject2.object._gidGenerated) "d : ""d)
+          ~ (outOverrideMethod ? "override "d : ""d) ~ "@property " ~ p.fullDType ~ " " ~ p.dName ~ "() nothrow";
 
         if (moduleType != ModuleType.Iface)
         {
@@ -1471,7 +1502,8 @@ final class Structure : TypeNode
             lines ~= ["", "alias "d ~ p.dName ~ " = " ~ conflictClass.fullDType ~ "." ~ p.dName ~ ";"]; // Add an alias for conflicting methods which don't conform
 
       lines ~= genPropDocs(p, PropMethodType.Setter);
-      lines ~= (outOverrideMethod ? "override "d : ""d) ~ "@property void " ~ p.dName ~ "(" ~ p.fullDType
+      lines ~= (moduleType == ModuleType.IfaceTemplate ? "@(gid.gobject2.object._gidGenerated) "d : ""d)
+        ~ (outOverrideMethod ? "override "d : ""d) ~ "@property void " ~ p.dName ~ "(" ~ p.fullDType
         ~ " propval) nothrow";
 
       if (moduleType != ModuleType.Iface)
