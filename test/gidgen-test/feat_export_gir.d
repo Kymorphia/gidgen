@@ -26,6 +26,11 @@ interface GirNamed : GirShape
   mixin DigInterfaceExport!(null, "Named");
 
   @digVirtual void vfuncRename(string name);
+
+  @digProperty @property string caption();
+  @digProperty @property void caption(string v);
+
+  @digSignal void renamed(string name);
 }
 
 /// D-defined enum: base type in virtual methods
@@ -39,6 +44,10 @@ enum GirLevel : ubyte
 class GirBase : ObjectWrap, GirNamed
 {
   mixin DigObjectExport!(null, "Base");
+
+  private string _caption = "n";
+  @property string caption() { return _caption; }
+  @property void caption(string v) { _caption = v; }
 
   @digProperty bool flag = true;
   @digProperty double ratio = 1.5;
@@ -146,7 +155,9 @@ unittest
     `<interface name="Named"`, `<prerequisite name="Shape"/>`, `<virtual-method name="rename" invoker="rename">`,
     `<method name="sides" c:identifier="gidgen_gir_shape_sides">`,
     `<record name="NamedInterface" c:type="GidgenGirNamedInterface" glib:is-gtype-struct-for="Named">`,
-    `<field name="g_iface"><type name="GObject.TypeInterface" c:type="GTypeInterface"/></field>`);
+    `<field name="g_iface"><type name="GObject.TypeInterface" c:type="GTypeInterface"/></field>`,
+    `<property name="caption" writable="1" transfer-ownership="none"`,
+    `<glib:signal name="renamed" when="last">`);
 
   // Classes, class structs, constructors
   checkHas(xml, `<class name="Base" c:symbol-prefix="base" c:type="GidgenGirBase" parent="GObject.Object"`

@@ -296,9 +296,9 @@ unittest
   assert(!__traits(compiles, {
     interface BadName { mixin DigInterface!"GidgenTestBadDIface2"; @digVirtual int doIt(); }
   }), "Name must start with vfunc");
-  assert(!__traits(compiles, {
-    interface BadSignal { mixin DigInterface!"GidgenTestBadDIface3"; @digSignal void changed(); }
-  }), "No signals");
+  assert(__traits(compiles, {
+    interface GoodSignal { mixin DigInterface!"GidgenTestGoodDIface3"; @digSignal void changed(); }
+  }), "Signals are supported");
   assert(!__traits(compiles, {
     interface BadBase : Iface { mixin DigInterface!"GidgenTestBadDIface4"; }
     BadBase._getGType();

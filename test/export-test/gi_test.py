@@ -97,6 +97,13 @@ assert p.joined == 'x+y'
 assert isinstance(v, GidgenExport.Shape) and v.sides() == 4
 v.label('z')
 assert v.props.title == 'label z'
+assert v.props.tag == 'x'
+v.props.tag = 'z'
+assert v.props.tag == 'z'
+tags = []
+v.connect('tag-changed', lambda o, tag: tags.append(tag))
+v.emit('tag-changed', 'z')
+assert tags == ['z']
 
 
 class PyShape(GObject.Object, GidgenExport.Shape):

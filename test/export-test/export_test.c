@@ -129,6 +129,12 @@ on_tagged (GObject *obj, const char *text, gpointer data)
 }
 
 static void
+on_tag_changed (GObject *obj, const char *tag, gpointer data)
+{
+  (*((int *) data))++;
+}
+
+static void
 on_prop_notify (GObject *obj, GParamSpec *pspec, gpointer data)
 {
   (*((int *) data))++;
@@ -603,6 +609,25 @@ main (void)
     sobj = g_object_new (c_shape_type, NULL);
     CHECK (shape_sides (SHAPE (sobj)) == 3); /* The invoker calls the C implementation */
     g_object_unref (sobj);
+  }
+
+  /* Property and signal of the D interface, on a D implementor */
+  {
+    GObject *vobj = G_OBJECT (virt_new ());
+    char *tag = NULL;
+    int changed = 0;
+
+    g_object_get (vobj, "tag", &tag, NULL);
+    CHECK (tag && strcmp (tag, "x") == 0);
+    g_free (tag);
+    g_signal_connect (vobj, "tag-changed", G_CALLBACK (on_tag_changed), &changed);
+    g_object_set (vobj, "tag", "z", NULL);
+    g_object_get (vobj, "tag", &tag, NULL);
+    CHECK (strcmp (tag, "z") == 0);
+    g_free (tag);
+    g_signal_emit_by_name (vobj, "tag-changed", "z");
+    CHECK (changed == 1);
+    g_object_unref (vobj);
   }
 
 #ifndef USE_DLOPEN

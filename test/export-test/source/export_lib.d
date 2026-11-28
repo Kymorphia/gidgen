@@ -116,10 +116,26 @@ interface ExportShape
   @digVirtual void vfuncLabel(string text);
 }
 
+/// Property and signal of a D interface; only ExportVirt implements it (C, Python, and GIR binding implementors of
+/// Shape are left unchanged; binding-interface override_property is a follow-up)
+interface ExportTagged
+{
+  mixin DigInterfaceExport!("GidgenExport", "Tagged");
+
+  @digProperty @property string tag();
+  @digProperty @property void tag(string v);
+
+  @digSignal void tagChanged(string tag);
+}
+
 /// GidgenExportVirt, declares new virtual methods (the class struct of this type has two slots after GObjectClass)
-class ExportVirt : ObjectWrap, ExportShape
+class ExportVirt : ObjectWrap, ExportShape, ExportTagged
 {
   mixin DigObjectExport!("GidgenExport", "Virt");
+
+  private string _tag = "x";
+  @property string tag() { return _tag; }
+  @property void tag(string v) { _tag = v; }
 
   int vfuncSides()
   {
