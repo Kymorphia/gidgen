@@ -27,7 +27,7 @@ class BindOrient : ObjectWrap, Orientable
   }
 }
 
-private void onOrientNotify(GObject* obj, GParamSpec* pspec, void* data) nothrow
+private extern(C) void onOrientNotify(GObject* obj, GParamSpec* pspec, void* data) nothrow
 {
   *cast(int*)data += 1;
 }
