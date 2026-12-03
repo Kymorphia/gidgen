@@ -112,6 +112,7 @@ class AutoClass : ObjectWrap
   private int _count;
   private string _label = "lbl";
   private int _secret;
+  private string[] _tags = ["t"];
 
   int method() // Not exported: no DigExportFlags.Methods
   {
@@ -141,6 +142,16 @@ class AutoClass : ObjectWrap
   @property void secret(int v) // Write-only property "secret"
   {
     _secret = v;
+  }
+
+  @property string[] tags() // Read-write strv; the setter takes const(string)[]
+  {
+    return _tags;
+  }
+
+  @property void tags(const(string)[] v)
+  {
+    _tags = v.dup;
   }
 
   @digNoExport @property int hiddenProp() // Excluded
@@ -307,6 +318,8 @@ unittest
   auto secret = findProperty(self, "secret");
   assert(secret && !(secret.flags & ParamFlags.Readable) && (secret.flags & ParamFlags.Writable));
   assert(findProperty(self, "explicit-prop"));
+  auto tags = findProperty(self, "tags");
+  assert(tags && (tags.flags & ParamFlags.Readable) && (tags.flags & ParamFlags.Writable));
   assert(!findProperty(self, "hidden-prop") && !findProperty(self, "callback") && !findProperty(self, "static-prop"));
   assert(!findProperty(cast(GObject*)(new AutoNs)._cPtr, "size")); // No DigExportFlags.Properties
 
@@ -327,6 +340,18 @@ unittest
   g_object_get_property(self, "count", &val);
   assert(g_value_get_int(&val) == 6);
   g_value_unset(&val);
+
+  import gid.glib2.c.functions : g_strv_get_type, g_strfreev;
+  import gid.gobject2.value : getVal, setVal;
+  assert(cls.tags == ["t"]);
+  GValue sval;
+  g_value_init(&sval, g_strv_get_type());
+  setVal(&sval, ["u", "v"]);
+  g_object_set_property(self, "tags", &sval);
+  assert(cls.tags == ["u", "v"]);
+  g_object_get_property(self, "tags", &sval);
+  assert(getVal!(string[])(&sval) == ["u", "v"]);
+  g_value_unset(&sval);
 
   g_value_init(&val, GTypeEnum.String);
   g_object_get_property(self, "label", &val);

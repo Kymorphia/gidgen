@@ -5,7 +5,7 @@ import core.memory : GC;
 import gid.gidgenfeat1.c.functions;
 import gid.gidgenfeat1.c.types;
 import gid.gidgenfeat1.object : FeatObject = ObjectWrap;
-import gid.glib2.c.functions : g_free, g_main_context_iteration;
+import gid.glib2.c.functions : g_free, g_strfreev, g_strv_get_type, g_main_context_iteration;
 import gid.glib2.variant : Variant;
 import gid.gobject2.c.functions;
 import gid.gobject2.c.types;
@@ -64,6 +64,7 @@ class PropObj : FeatObject
   @digProperty float frac = 1.5f;
   @digProperty double precise = 2.25;
   @digProperty string name = "n";
+  @digProperty string[] tags = ["a", "b"];
   @digProperty("full-name") string fullName = "fn";
   @(digProperty.create(typeName: "GidgenTestPropColor")) PropColor color = PropColor.Red;
   @(digProperty.create(typeName: "GidgenTestPropStyle")) PropStyle style = PropStyle.None;
@@ -155,6 +156,9 @@ unittest
   assert(obj.getProperty!double("precise") == 2.25);
   assert(obj.getProperty!string("name") == "n");
   assert(obj.getProperty!string("full-name") == "fn");
+  assert(obj.getProperty!(string[])("tags") == ["a", "b"]);
+  auto tagsSpec = g_object_class_find_property(cast(GObjectClass*)g_type_class_peek(PropObj._getGType), "tags");
+  assert(tagsSpec && tagsSpec.valueType == g_strv_get_type());
   assert(obj.getProperty!PropColor("color") == PropColor.Red);
   assert(obj.getProperty!PropStyle("style") == PropStyle.None);
   assert(obj.getProperty!int("level") == 5);
@@ -170,6 +174,9 @@ unittest
 
   obj.setProperty("name", "z");
   assert(obj.name == "z" && notifyCount == 2 && lastNotify == "name");
+
+  obj.setProperty("tags", ["x"]);
+  assert(obj.tags == ["x"] && notifyCount == 3 && lastNotify == "tags");
 
   obj.setProperty("full-name", "Zed");
   assert(obj.fullName == "Zed");
@@ -208,6 +215,14 @@ unittest
   g_object_get(cast(GObject*)obj._cPtr, "name", &cName, null);
   assert(cName.fromStringz == "z");
   g_free(cName);
+
+  char** cTags;
+  g_object_get(cast(GObject*)obj._cPtr, "tags", &cTags, null);
+  assert(cTags && cTags[0].fromStringz == "x" && cTags[1] is null);
+  g_strfreev(cTags);
+  const(char)*[3] neuTags = ["p".ptr, "q".ptr, null];
+  g_object_set(cast(GObject*)obj._cPtr, "tags", neuTags.ptr, null);
+  assert(obj.tags == ["p", "q"]);
 
   // Explicit notify: set does not emit notify
   auto before = notifyCount;
@@ -278,6 +293,7 @@ unittest
   checkOnChange("precise", 2.25, 0.25);
   checkOnChange("name", "n", "z");
   checkOnChange("full-name", "fn", "Zed");
+  checkOnChange!(string[])("tags", ["a", "b"], ["z"]);
   checkOnChange("color", PropColor.Red, PropColor.Blue);
   checkOnChange("style", PropStyle.None, PropStyle.Bold);
   checkOnChange("level", 5, 8);
@@ -342,4 +358,13 @@ unittest
 
   destroy(obj);
   collectProps();
+}
+
+unittest
+{
+  import gid.gobject2.dig_method : _dAutoPropertyTypeOk;
+
+  static assert(_dAutoPropertyTypeOk!(string[]));
+  static assert(_dAutoPropertyTypeOk!(const(string)[]));
+  static assert(_dAutoPropertyTypeOk!(immutable(string)[]));
 }

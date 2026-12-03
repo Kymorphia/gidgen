@@ -54,6 +54,7 @@ class GirBase : ObjectWrap, GirNamed
   @digProperty(ParamFlags.Readable | ParamFlags.Writable | ParamFlags.ConstructOnly) int fixed = -2;
   @digProperty string nothing;
   @digProperty string odd = "a<b>\"c\"&";
+  @digProperty string[] tags = ["a", "b"];
 
   private int _ro = 4;
   @digProperty @property int readOnly() { return _ro; }
@@ -214,6 +215,8 @@ unittest
     `<property name="fixed" writable="1" construct-only="1" transfer-ownership="none" default-value="-2">`,
     `<property name="nothing" writable="1" transfer-ownership="none"><type name="utf8"`,
     `<property name="odd" writable="1" transfer-ownership="none" default-value="a&lt;b&gt;&quot;c&quot;&amp;">`,
+    `<property name="tags" writable="1" transfer-ownership="none">`
+    ~ `<array zero-terminated="1" c:type="gchar**"><type name="utf8" c:type="gchar*"/></array></property>`,
     `<property name="read-only" transfer-ownership="none"`);
 
   // Signals: flags from g_signal_query
