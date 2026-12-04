@@ -39,6 +39,17 @@
 
 DUB ?= dub
 DC ?= ldc2
+
+# The hidden-runtime test links a private static D runtime (-link-defaultlib-shared=false for
+# ldc, static phobos for dmd). Fedora's ldc package ships only the shared libraries
+# (libphobos2-ldc-shared.so in ldc-libs), so libphobos2-ldc.a / libdruntime-ldc.a are absent.
+HAS_STATIC_DEFAULTLIB = $(shell \
+  c=$$(command -v $(DC) 2>/dev/null); \
+  if [ -z "$$c" ]; then echo 0; exit 0; fi; \
+  for d in "$$(dirname $$c)/../lib" "$$(dirname $$c)/../lib64" /usr/lib64 /usr/lib; do \
+    if [ -e "$$d/libphobos2-ldc.a" ] || [ -e "$$d/libphobos2.a" ]; then echo 1; exit 0; fi; \
+  done; \
+  echo 0)
 GIDGEN_DEFS = ../../defs
 RUNTIME_DEF_FILES = $(notdir $(wildcard $(GIDGEN_DEFS)/gid*.d $(GIDGEN_DEFS)/glib2*.d $(GIDGEN_DEFS)/gobject2*.d \
   $(GIDGEN_DEFS)/gmodule2*.d))
@@ -96,6 +107,7 @@ unit-test:
 # load both in one process and call them through the C API.
 .PHONY: run-test-hidden-runtime
 run-test-hidden-runtime: packages/README.md
+ifeq ($(HAS_STATIC_DEFAULTLIB),1)
 	cd hidden-runtime/libone && $(DUB) build -q --compiler=$(DC)
 	cd hidden-runtime/libtwo && $(DUB) build -q --compiler=$(DC)
 	! nm -D hidden-runtime/libone/libgidgen-one.so | grep -q 'rt_init'
@@ -104,6 +116,10 @@ run-test-hidden-runtime: packages/README.md
 	cd hidden-runtime && LD_LIBRARY_PATH="libone:libtwo" G_DEBUG=fatal-criticals ./host
 	$(DC) -ofhidden-runtime/client hidden-runtime/client.d -L-ldl -L-lgobject-2.0 -L-lglib-2.0
 	cd hidden-runtime && LD_LIBRARY_PATH="libone:libtwo" G_DEBUG=fatal-criticals ./client
+else
+	@echo "Skipping hidden-runtime: $(DC) has no static phobos/druntime (needed for a private D runtime)."
+	@echo "Fedora's ldc package ships only the shared libraries; use the official LDC release to run this test."
+endif
 
 # The C program uses the C headers written with the GIRs (gidgen_export.h, gidgen_mixer.h)
 EXPORT_CFLAGS = $(TEST_CFLAGS) -Werror -Igidgen-feat -Iexport-test
