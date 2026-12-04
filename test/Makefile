@@ -75,6 +75,12 @@ GIDGEN_SOURCES = $(wildcard ../source/*.d ../source/*/*.d)
 COV_BIN = coverage/gidgen-cov
 GLIB_SUPP = $(shell pkg-config --variable=prefix glib-2.0)/share/glib-2.0/valgrind/glib.supp
 
+comma := ,
+
+# Shared D runtime directory of dmd (lib64 next to the compiler, libphobos2.so). Programs that load a D library
+# linked with -defaultlib=libphobos2.so need it on LD_LIBRARY_PATH (ldc sets an rpath to its shared runtime).
+D_RUNTIME_LIBDIR = $(if $(filter dmd,$(notdir $(DC))),$(realpath $(dir $(shell command -v $(DC)))../lib64))
+
 .PHONY: run-test
 run-test: unit-test build-test mixin-imports-test ext-test
 	cd gidgen-test && LD_LIBRARY_PATH="$$(pwd)" G_DEBUG=fatal-criticals ./$(notdir $(TEST_BIN))
@@ -123,9 +129,11 @@ endif
 
 # The C program uses the C headers written with the GIRs (gidgen_export.h, gidgen_mixer.h)
 EXPORT_CFLAGS = $(TEST_CFLAGS) -Werror -Igidgen-feat -Iexport-test
-EXPORT_LDFLAGS = -Lgidgen-test -lgidgen-feat -lpthread $(TEST_LDFLAGS)
+# -rpath-link lets ld find the shared D runtime that the D library needs (dmd: libphobos2.so)
+EXPORT_LDFLAGS = -Lgidgen-test -lgidgen-feat -lpthread $(TEST_LDFLAGS) \
+  $(if $(D_RUNTIME_LIBDIR),-Wl$(comma)-rpath-link$(comma)$(D_RUNTIME_LIBDIR))
 
-GIR_TEST_ENV = GI_TYPELIB_PATH="$$(pwd)/typelib" LD_LIBRARY_PATH="$$(pwd):$$(pwd)/../export-mixer:$$(pwd)/../gidgen-test" \
+GIR_TEST_ENV = GI_TYPELIB_PATH="$$(pwd)/typelib" LD_LIBRARY_PATH="$(D_RUNTIME_LIBDIR):$$(pwd):$$(pwd)/../export-mixer:$$(pwd)/../gidgen-test" \
   G_DEBUG=fatal-criticals
 
 # export-mixer (GidgenMixer) uses the types of export-test (GidgenExport) from another namespace.
@@ -134,8 +142,8 @@ GIR_TEST_ENV = GI_TYPELIB_PATH="$$(pwd)/typelib" LD_LIBRARY_PATH="$$(pwd):$$(pwd
 export-gir: packages/README.md $(FEAT_LIB)
 	cd export-test && $(DUB) build -q --compiler=$(DC) && $(DUB) build -q --compiler=$(DC) --config=gir
 	cd export-mixer && $(DUB) build -q --compiler=$(DC) && $(DUB) build -q --compiler=$(DC) --config=gir
-	cd export-test && LD_LIBRARY_PATH="$$(pwd)/../gidgen-test" G_DEBUG=fatal-criticals ./gidgen-export-gir
-	cd export-mixer && LD_LIBRARY_PATH="$$(pwd)/../export-test:$$(pwd)/../gidgen-test" G_DEBUG=fatal-criticals \
+	cd export-test && LD_LIBRARY_PATH="$(D_RUNTIME_LIBDIR):$$(pwd)/../gidgen-test" G_DEBUG=fatal-criticals ./gidgen-export-gir
+	cd export-mixer && LD_LIBRARY_PATH="$(D_RUNTIME_LIBDIR):$$(pwd)/../export-test:$$(pwd)/../gidgen-test" G_DEBUG=fatal-criticals \
 	  ./gidgen-mixer-gir --gir ../export-test/GidgenMixer-1.0.gir --header ../export-test/gidgen_mixer.h
 
 .PHONY: run-test-gir
@@ -170,7 +178,7 @@ run-test-roundtrip: export-gir
 	$(DUB) add-local . 0.1.0 > /dev/null; status=0; \
 	  (cd roundtrip/client && $(DUB) build -q --compiler=$(DC)) || status=$$?; \
 	  $(DUB) remove-local . > /dev/null; exit $$status
-	cd roundtrip/client && LD_LIBRARY_PATH="$$(pwd)/../../export-test:$$(pwd)/../../export-mixer:$$(pwd)/../../gidgen-test" \
+	cd roundtrip/client && LD_LIBRARY_PATH="$(D_RUNTIME_LIBDIR):$$(pwd)/../../export-test:$$(pwd)/../../export-mixer:$$(pwd)/../../gidgen-test" \
 	  G_DEBUG=fatal-criticals timeout 120 ./gidgen-roundtrip
 
 .PHONY: run-test-export
@@ -178,7 +186,7 @@ run-test-export: export-gir
 	gcc $(EXPORT_CFLAGS) -o export-test/export-test-linked export-test/export_test.c -Lexport-test -lgidgen-export \
 	  $(EXPORT_LDFLAGS)
 	gcc $(EXPORT_CFLAGS) -DUSE_DLOPEN -o export-test/export-test-dlopen export-test/export_test.c -ldl $(EXPORT_LDFLAGS)
-	cd export-test && for t in linked dlopen; do LD_LIBRARY_PATH="$$(pwd):$$(pwd)/../gidgen-test" \
+	cd export-test && for t in linked dlopen; do LD_LIBRARY_PATH="$(D_RUNTIME_LIBDIR):$$(pwd):$$(pwd)/../gidgen-test" \
 	  G_DEBUG=fatal-criticals timeout 120 ./export-test-$$t || exit 1; done
 
 .PHONY: build-test
