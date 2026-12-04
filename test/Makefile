@@ -117,6 +117,7 @@ ifeq ($(HAS_STATIC_DEFAULTLIB),1)
 	cd hidden-runtime/libone && $(DUB) build -q --compiler=$(DC)
 	cd hidden-runtime/libtwo && $(DUB) build -q --compiler=$(DC)
 	! nm -D hidden-runtime/libone/libgidgen-one.so | grep -q 'rt_init'
+	! readelf -d hidden-runtime/libone/libgidgen-one.so | grep NEEDED | grep -Eq 'phobos|druntime' # No shared runtime
 	nm -D hidden-runtime/libone/libgidgen-one.so | grep -q 'gidgen_one_counter_new'
 	gcc $(TEST_CFLAGS) -Werror -o hidden-runtime/host hidden-runtime/host.c -ldl $(TEST_LDFLAGS)
 	cd hidden-runtime && LD_LIBRARY_PATH="libone:libtwo" G_DEBUG=fatal-criticals ./host
