@@ -176,6 +176,34 @@ private extern(C) void* attachInThread(void* data) nothrow
   return null;
 }
 
+/// Overwrite unused stack below the caller with zeros, so stale references aren't found by the conservative GC
+private void clearStack()
+{
+  ubyte[4096] buf = 0;
+  import core.volatile : volatileStore;
+  volatileStore(&buf[0], 0);
+}
+
+/// Create a C instance on a C thread, check the bound D object, and drop the C reference.
+/// Isolated so leftover conservative GC roots aren't in the caller's stack or registers.
+pragma(inline, false)
+private void createOnCThreadAndDrop()
+{
+  pthread_t tid;
+  void* cObj;
+  assert(pthread_create(&tid, null, &createInThread, &cObj) == 0);
+  pthread_join(tid, null);
+  assert(cObj, "g_object_new on a C thread");
+  GC.collect;
+
+  auto dObj = cast(ExportObj)GObj.ObjectWrap._getDObject!FeatObject(cObj, No.Take);
+  assert(dObj && dObj.initValue == 77, "D object created on the C thread is still bound");
+  dObj = null;
+  g_object_unref(cast(GObject*)cObj);
+  cObj = null;
+  clearStack;
+}
+
 /// Threads created by C are attached at C to D entry points and detached when they exit, the GC doesn't hang on
 /// exited attached threads
 unittest
@@ -190,16 +218,8 @@ unittest
   GC.collect; // Would hang if the exited thread was still attached
 
   auto start = liveCount(Counter.Object);
-  void* cObj;
-  assert(pthread_create(&tid, null, &createInThread, &cObj) == 0);
-  pthread_join(tid, null);
-  assert(cObj, "g_object_new on a C thread");
-  GC.collect;
-
-  auto dObj = cast(ExportObj)GObj.ObjectWrap._getDObject!FeatObject(cObj, No.Take);
-  assert(dObj && dObj.initValue == 77, "D object created on the C thread is still bound");
-  dObj = null;
-  g_object_unref(cast(GObject*)cObj);
+  createOnCThreadAndDrop();
+  clearStack;
 
   foreach (i; 0 .. 3)
   {

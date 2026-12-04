@@ -1039,7 +1039,9 @@ private void testCell(MatrixCell c)()
     }
 
     assert(calls == 2, c.func ~ ": callback not called");
-    // Owner is Boxed: transfer-none trampoline copies it; collect so the copies are freed before the live check
+    // Owner is Boxed: transfer-none trampoline copies it; collect so the copies are freed before the live check.
+    // Clear the stack first: a stale pointer to a copy (dmd) keeps it alive for the conservative GC.
+    clearStack;
     GC.collect;
     GC.minimize;
   }

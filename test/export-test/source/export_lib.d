@@ -268,16 +268,27 @@ class ExportAuto : ObjectWrap
   }
 }
 
+/// Overwrite unused stack below the caller with zeros, so stale references aren't found by the conservative GC
+pragma(inline, false)
+private void clearStack() nothrow
+{
+  ubyte[16384] buf = 0;
+  import core.volatile : volatileStore;
+  volatileStore(&buf[0], 0);
+}
+
 /// Run D garbage collections and the default main context, so that unreferenced D objects are finalized and their
 /// deferred final GObject unrefs run
 export extern(C) void gidgen_export_collect() nothrow
 {
   gidAttachThread();
+  clearStack();
 
   foreach (i; 0 .. 4)
   {
     GC.collect;
     while (g_main_context_iteration(null, false)) {}
+    clearStack();
   }
 }
 
