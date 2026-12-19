@@ -51,6 +51,12 @@ class GirBase : ObjectWrap, GirNamed
 
   @digProperty bool flag = true;
   @digProperty double ratio = 1.5;
+  @digProperty float frac;
+  @digProperty double amount;
+
+  private double _scroll = 4;
+  @digProperty @property double scroll() { return _scroll; }
+  @property void scroll(double v) { _scroll = v; }
   @digProperty(ParamFlags.Readable | ParamFlags.Writable | ParamFlags.ConstructOnly) int fixed = -2;
   @digProperty string nothing;
   @digProperty string odd = "a<b>\"c\"&";
@@ -212,6 +218,9 @@ unittest
   checkHas(xml, `<property name="flag" writable="1" transfer-ownership="none" default-value="TRUE">`
     ~ `<type name="gboolean" c:type="gboolean"/></property>`,
     `<property name="ratio" writable="1" transfer-ownership="none" default-value="1.5">`,
+    `<property name="frac" writable="1" transfer-ownership="none" default-value="0">`,
+    `<property name="amount" writable="1" transfer-ownership="none" default-value="0">`,
+    `<property name="scroll" writable="1" transfer-ownership="none" default-value="0">`,
     `<property name="fixed" writable="1" construct-only="1" transfer-ownership="none" default-value="-2">`,
     `<property name="nothing" writable="1" transfer-ownership="none"><type name="utf8"`,
     `<property name="odd" writable="1" transfer-ownership="none" default-value="a&lt;b&gt;&quot;c&quot;&amp;">`,

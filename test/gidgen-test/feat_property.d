@@ -368,3 +368,80 @@ unittest
   static assert(_dAutoPropertyTypeOk!(const(string)[]));
   static assert(_dAutoPropertyTypeOk!(immutable(string)[]));
 }
+
+/// Float/double properties without an initializer: fields, accessors, and interface accessors
+class PropFloatDefaults : FeatObject
+{
+  mixin DigSubclass!"GidgenTestPropFloatDefaults";
+
+  @digProperty float frac;
+  @digProperty double precise;
+  @digProperty float fracSet = 1.5f;
+  @digProperty double preciseSet = -2.25;
+  @digProperty double preciseZero = 0.0;
+
+  private float _gain;
+  private double _level = 3.5;
+
+  @digProperty @property float gain() { return _gain; }
+  @property void gain(float v) { _gain = v; }
+
+  @digProperty @property double level() { return _level; }
+  @property void level(double v) { _level = v; }
+}
+
+interface IfaceFloatDefaults
+{
+  mixin imported!"gid.gobject2.object".DigInterface!"GidgenTestIfaceFloatDefaults";
+
+  @digProperty @property double scale();
+  @digProperty @property void scale(double v);
+
+  @digProperty @property float ratio();
+  @digProperty @property void ratio(float v);
+}
+
+/// Uninitialized float/double fields and float/double accessors get the GObject default 0.0 (not NaN)
+unittest
+{
+  import gid.gobject2.c.types : GParamSpecDouble, GParamSpecFloat;
+
+  auto klass = cast(GObjectClass*)g_type_class_ref(PropFloatDefaults._getGType);
+  scope(exit) g_type_class_unref(cast(GTypeClass*)klass);
+
+  double defaultOf(string name)
+  {
+    auto spec = g_object_class_find_property(klass, name.toStringz);
+    assert(spec, name);
+
+    if (spec.valueType == GTypeEnum.Float)
+      return (cast(GParamSpecFloat*)spec).defaultValue;
+
+    assert(spec.valueType == GTypeEnum.Double, name);
+    return (cast(GParamSpecDouble*)spec).defaultValue;
+  }
+
+  assert(defaultOf("frac") == 0.0, "uninitialized float field");
+  assert(defaultOf("precise") == 0.0, "uninitialized double field");
+  assert(defaultOf("gain") == 0.0, "float accessor");
+  assert(defaultOf("level") == 0.0, "double accessor");
+  // Explicit field initializers are kept
+  assert(defaultOf("frac-set") == 1.5f, "initialized float field");
+  assert(defaultOf("precise-set") == -2.25, "initialized double field");
+  assert(defaultOf("precise-zero") == 0.0, "double field initialized to 0");
+
+  // Interface properties (always accessors)
+  auto iface = g_type_default_interface_ref(IfaceFloatDefaults._getGType);
+  scope(exit) g_type_default_interface_unref(iface);
+  auto scaleSpec = g_object_interface_find_property(iface, "scale");
+  auto ratioSpec = g_object_interface_find_property(iface, "ratio");
+  assert(scaleSpec && (cast(GParamSpecDouble*)scaleSpec).defaultValue == 0.0, "interface double accessor");
+  assert(ratioSpec && (cast(GParamSpecFloat*)ratioSpec).defaultValue == 0.0, "interface float accessor");
+
+  // Instances keep the D values: uninitialized fields are still NaN, accessors return their backing values
+  auto obj = new PropFloatDefaults;
+  assert(obj.frac != obj.frac && obj.precise != obj.precise);
+  assert(obj.getProperty!double("level") == 3.5);
+  destroy(obj);
+  collectProps();
+}
