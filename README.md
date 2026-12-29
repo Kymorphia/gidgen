@@ -58,7 +58,7 @@ Some of the features of **gidgen** include:
     Ignored items aren't included in the coverage statistics and are either not useful for the binding or are replaced by custom code.
   * The report can be customized to output items of different types and their Active state.
 * API documentation
-  * Converts Gtk-Doc documentation to [adrdox](https://github.com/adamdruppe/adrdox)
+  * Converts Gtk-Doc documentation to DDoc for use with [dejadoc](https://codeberg.org/ddn/dejadoc)
 
 ## Command Line Argument Reference
 

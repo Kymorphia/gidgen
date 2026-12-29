@@ -894,7 +894,7 @@ final class Repo : Base
     {
       writer ~= preamble ~ [
         "private alias c_" ~ cName ~ "Fn = extern(C) " ~ proto ~ " nothrow;",
-        "__gshared c_" ~ cName ~ "Fn c_" ~ cName ~ "; ///" // Comment so that adrdox includes function in API docs
+        "__gshared c_" ~ cName ~ "Fn c_" ~ cName ~ "; ///" // Comment so that function gets included in API docs
       ];
       preamble = null;
     }
@@ -942,7 +942,7 @@ final class Repo : Base
 
       if (st && !st.glibGetType.empty)
       { // Write GType function if set
-        writer ~= preamble ~ ["", "/** */", "alias " ~ st.glibGetType ~ " = c_" ~ st.glibGetType ~ ";"]; // Add comment so that adrdox includes alias in API docs
+        writer ~= preamble ~ ["", "/** */", "alias " ~ st.glibGetType ~ " = c_" ~ st.glibGetType ~ ";"]; // Comment so that alias gets included in API docs
         preamble = null;
       }
 
@@ -951,7 +951,7 @@ final class Repo : Base
         if (f.movedTo || !f.funcType.among(FuncType.Function, FuncType.Constructor, FuncType.Method))
           continue;
 
-        writer ~= preamble ~ ["", "/** */", "alias " ~ f.cName ~ " = c_" ~ f.cName ~ ";"]; // Add comment so that adrdox includes alias in API docs
+        writer ~= preamble ~ ["", "/** */", "alias " ~ f.cName ~ " = c_" ~ f.cName ~ ";"]; // Comment so that alias gets included in API docs
         preamble = null;
       }
     }
@@ -965,7 +965,7 @@ final class Repo : Base
         if (f.movedTo || f.funcType != FuncType.Function)
           continue;
 
-        writer ~= preamble ~ ["", "/** */", "alias " ~ f.cName ~ " = c_" ~ f.cName ~ ";"]; // Add comment so that adrdox includes alias in API docs
+        writer ~= preamble ~ ["", "/** */", "alias " ~ f.cName ~ " = c_" ~ f.cName ~ ";"]; // Comment so that alias gets included in API docs
         preamble = null;
       }
     }

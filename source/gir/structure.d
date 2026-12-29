@@ -1479,7 +1479,7 @@ final class Structure : TypeNode
   }
 
   /**
-   * Generate adrdox documentation for a field or property getter/setter
+   * Generate documentation for a field or property getter/setter
    * Returns: Lines of generated documentation
    */
   private dstring[] genPropDocs(TypeNode node, PropMethodType methodType)

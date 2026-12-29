@@ -266,7 +266,7 @@ final class Func : TypeNode
     return effectiveReturnViewMode.among(ViewMode.ReadOnly, ViewMode.Writable) != 0;
   }
 
-  /// Generate adrdox documentation for the companion "...View" DataView method
+  /// Generate documentation for the companion "...View" DataView method
   dstring genViewDocs()
   {
     auto baseName = shadowsFunc ? shadowsFunc.dName : dName;
