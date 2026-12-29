@@ -228,6 +228,74 @@ final class Func : TypeNode
     return params.canFind!(p => p.borrowAttr == pa.name && p.isBorrowedInOut);
   }
 
+  /// D method name for a companion DataView method (e.g. "getDataView" or "getPixelsView")
+  @property dstring viewMethodName()
+  {
+    return (shadowsFunc ? shadowsFunc.dName : dName) ~ "View";
+  }
+
+  /// Effective data view mode for this function's return value
+  @property ViewMode effectiveReturnViewMode()
+  {
+    if (!returnVal || returnVal.active != Active.Enabled)
+      return ViewMode.None;
+
+    auto mode = parseViewAttr(returnVal.viewAttr);
+    if (mode != ViewMode.Unset)
+      return mode;
+
+    auto st = cast(Structure)parent;
+    if (!st)
+      return ViewMode.None;
+
+    auto stMode = st.effectiveViewMode;
+    if (stMode == ViewMode.None || returnVal.ownership != Ownership.None || !isViewCompatibleArray(returnVal))
+      return ViewMode.None;
+
+    if (stMode.among(ViewMode.ReadOnly, ViewMode.Writable)
+        && (!funcType.among(FuncType.Method, FuncType.VirtualMethod) || st.kind == TypeKind.Struct
+            || st.hasMemberName(viewMethodName)))
+      return ViewMode.None;
+
+    return stMode;
+  }
+
+  /// Returns true if this function generates a companion "...View" DataView method
+  @property bool hasViewCompanion()
+  {
+    return effectiveReturnViewMode.among(ViewMode.ReadOnly, ViewMode.Writable) != 0;
+  }
+
+  /// Generate adrdox documentation for the companion "...View" DataView method
+  dstring genViewDocs()
+  {
+    auto baseName = shadowsFunc ? shadowsFunc.dName : dName;
+    auto mode = effectiveReturnViewMode;
+    auto accessDesc = mode == ViewMode.Writable ? "writable"d : "read-only"d;
+
+    auto s = "/**\n    Borrowed "d ~ accessDesc ~ " [gid.core.wrap.DataView] version of [" ~ baseName
+      ~ "] without copying the underlying data.\n"
+      ~ "    Keeps this object alive while the view exists.\n";
+
+    auto paramDescrs = params.filter!(pa => !(pa.isInstanceParam || pa.isArrayLength || pa.isClosure || pa.isDestroy))
+      .map!(pa => "      " ~ pa.dName ~ " = " ~ gdocToDDocFunc(pa.docContent, "        ").stripLeft).array;
+
+    if (!paramDescrs.empty)
+    {
+      s ~= "\n    Params:\n"d;
+      s ~= paramDescrs.join("\n") ~ "\n";
+    }
+
+    if (returnVal && returnVal.docContent.length > 0)
+      s ~= "    Returns: " ~ gdocToDDocFunc(returnVal.docContent, "      ").stripLeft ~ "\n";
+
+    if (throws)
+      s ~= "    Throws: [" ~ errorDomain ~ "]\n";
+
+    s ~= "*/";
+    return s;
+  }
+
   override dstring genDocs()
   {
     if (docContent.length == 0)
@@ -534,6 +602,35 @@ final class Func : TypeNode
           disableFunc(__FILE__, __LINE__, "'gid-borrow' return value owner '" ~ returnVal.borrowAttr.to!string
             ~ "' is not an In object or structure parameter", returnVal);
       }
+
+      if (returnVal.viewAttr.length > 0)
+      {
+        ViewMode mode;
+        try
+          mode = parseViewAttr(returnVal.viewAttr);
+        catch (Exception e)
+        {
+          disableFunc(e.file, e.line, e.msg, returnVal);
+          return;
+        }
+
+        if (mode.among(ViewMode.ReadOnly, ViewMode.Writable, ViewMode.Direct))
+        {
+          if (returnVal.ownership != Ownership.None || !isViewCompatibleArray(returnVal))
+            disableFunc(__FILE__, __LINE__, "'gid-view' return value requires a transfer-ownership='none' dynamic array"
+              ~ " with a compatible element type", returnVal);
+          else if (mode.among(ViewMode.ReadOnly, ViewMode.Writable))
+          {
+            auto st = cast(Structure)parent;
+            if (!funcType.among(FuncType.Method, FuncType.VirtualMethod) || !st || st.kind == TypeKind.Struct)
+              disableFunc(__FILE__, __LINE__, "'gid-view' companion view requires an instance method on a class wrapper",
+                returnVal);
+            else if (st.hasMemberName(viewMethodName))
+              disableFunc(__FILE__, __LINE__, "'gid-view' companion method '" ~ viewMethodName.to!string
+                ~ "' collides with existing member", returnVal);
+          }
+        }
+      }
     }
 
     if (funcType == FuncType.Signal)
@@ -769,6 +866,13 @@ final class Func : TypeNode
         else // Optional is not OK for parameters before a non-optional param
           optionalNotOk = true;
       }
+    }
+
+    if (active == Active.Enabled && unmapFunc.length > 0)
+    {
+      if (auto mp = mapParam)
+        if (auto target = cast(Structure)mp.typeObject)
+          target.isMapScopeTarget = true;
     }
   }
 

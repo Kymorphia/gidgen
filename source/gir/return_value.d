@@ -26,6 +26,7 @@ final class ReturnValue : TypeNode
     ownership = cast(Ownership)OwnershipValues.countUntil(node.get("transfer-ownership"));
     nullable = node.get("nullable") == "1";
     borrowAttr = node.get("gid-borrow"); // Custom gid attribute set by def rule (see borrowAttr)
+    viewAttr = node.get("gid-view"); // Custom gid attribute set by def rule (see ViewMode)
   }
 
   protected override void resolve()
@@ -64,4 +65,6 @@ final class ReturnValue : TypeNode
   /// Custom "gid-borrow" attribute (definitions) of a transfer none borrowed structure (see Structure.borrowed) return
   /// value of a function: the name of the In parameter which owns it or "static" for static/long-lived data (no owner)
   dstring borrowAttr;
+  /// Custom "gid-view" attribute (definitions): "0", "1"/"readonly", "writable", or "direct" (see ViewMode)
+  dstring viewAttr;
 }

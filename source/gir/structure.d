@@ -73,6 +73,28 @@ final class Structure : TypeNode
    * C to D without ownership transfer, rather than copied. Wrap structures with pointer fields are borrowed by default
    * (a copy would share pointers which the C owner may free), can be overridden with the "gid-borrow" def attribute.
    */
+  /// Effective struct-wide data view mode (from "gid-view" attribute or automatic MapScope target)
+  @property ViewMode effectiveViewMode()
+  {
+    auto mode = parseViewAttr(viewAttr);
+    if (mode != ViewMode.Unset)
+      return mode;
+
+    return isMapScopeTarget ? ViewMode.Direct : ViewMode.None;
+  }
+
+  /// Returns true if a member (method, field, or property) with the given D name exists in this structure
+  bool hasMemberName(dstring memberName)
+  {
+    if (memberName in dMethodHash)
+      return true;
+    if (fields.canFind!(f => f.active == Active.Enabled && f.dName == memberName))
+      return true;
+    if (properties.canFind!(p => p.active == Active.Enabled && p.dName == memberName))
+      return true;
+    return false;
+  }
+
   @property bool borrowed()
   {
     if (borrowAttr.length > 0)
@@ -133,6 +155,7 @@ final class Structure : TypeNode
     deprecatedVersion = node.get("deprecated-version");
     glibGetType = node.get("glib:get-type");
     borrowAttr = node.get("gid-borrow"); // Custom gid attribute set by def rule: "1" to force borrowing, "0" to copy
+    viewAttr = node.get("gid-view"); // Custom gid attribute set by def rule: "0", "1"/"readonly", "writable", or "direct"
     cLayout = node.get("gid-c-layout") == "1"; // Custom gid attribute: emit GIR field layout in c/types.d when opaque
     alignAttr = node.get("gid-align"); // Custom gid attribute: C alignment of the structure (SIMD types, not in the GIR)
     glibTypeName = node.get("glib:type-name");
@@ -572,6 +595,10 @@ final class Structure : TypeNode
 
     super.verify;
 
+    auto parsedViewMode = parseViewAttr(viewAttr);
+    if (parsedViewMode.among(ViewMode.ReadOnly, ViewMode.Writable) && kind == TypeKind.Struct)
+      throw new Exception("'gid-view' companion view is not supported on plain Struct types");
+
     if (!alignAttr.empty)
     {
       uint alignVal;
@@ -844,6 +871,12 @@ final class Structure : TypeNode
         {
           writer ~= "";
           (new FuncWriter(fn, moduleType)).write(writer);
+
+          if (fn.hasViewCompanion)
+          {
+            writer ~= "";
+            (new FuncWriter(fn, moduleType, true)).write(writer);
+          }
         }
       }
 
@@ -1172,7 +1205,7 @@ final class Structure : TypeNode
           break;
         case Container:
           if (f.containerType == ContainerType.Array)
-            lines ~= constructFieldArrayGetter(f);
+            lines ~= constructFieldArrayGetter(f, f.effectiveViewMode == ViewMode.Direct ? ViewMode.Direct : ViewMode.None);
           else
             lines ~= constructFieldContainerGetter(f);
           break;
@@ -1202,6 +1235,28 @@ final class Structure : TypeNode
       }
 
       lines ~= "}";
+
+      if (f.kind == TypeKind.Container && f.containerType == ContainerType.Array
+          && f.effectiveViewMode.among(ViewMode.ReadOnly, ViewMode.Writable))
+      {
+        auto viewMode = f.effectiveViewMode;
+        auto elemType = f.elemTypes[0];
+        auto viewElem = viewMode == ViewMode.ReadOnly ? ("const("d ~ elemType.fullDType ~ ")"d) : elemType.fullDType;
+        auto viewType = "gid.core.wrap.DataView!("d ~ viewElem ~ ")"d;
+        auto accessDesc = viewMode == ViewMode.Writable ? "writable"d : "read-only"d;
+
+        dstring[] docLines = ["", "/**",
+          "    Get a borrowed "d ~ accessDesc ~ " [gid.core.wrap.DataView] of the `" ~ f.dName ~ "` field without copying.",
+          "    Keeps this object alive while the view exists."];
+        if (f.docContent.length > 0)
+          docLines ~= ("    Returns: "d ~ repo.gdocToDDoc(f.docContent, "      ").stripLeft).splitLines;
+        docLines ~= "*/";
+
+        lines ~= docLines;
+        lines ~= ["@property " ~ viewType ~ " " ~ f.dName ~ "View() nothrow", "{"];
+        lines ~= constructFieldArrayGetter(f, viewMode);
+        lines ~= "}";
+      }
 
       if (!f.writable)
         continue;
@@ -1276,16 +1331,18 @@ final class Structure : TypeNode
   }
 
   // Construct an array field getter
-  private dstring[] constructFieldArrayGetter(Field field)
+  private dstring[] constructFieldArrayGetter(Field field, ViewMode viewMode = ViewMode.None)
   {
     auto cPtr = "(cast(" ~ (cType.countStars > 0 ? cTypeRemPtr : cType) ~ "*)this._cPtr)";
     auto elemType = field.elemTypes[0];
+    auto isDataView = viewMode.among(ViewMode.ReadOnly, ViewMode.Writable) != 0;
     dstring[] lines;
     dstring lengthStr;
 
     if (field.lengthField) // Array has length field? (the array can be null, regardless of the length)
     {
-      lines ~= ["if (!" ~ cPtr ~ "." ~ field.dName ~ ")", "return null;", ""];
+      lines ~= ["if (!" ~ cPtr ~ "." ~ field.dName ~ ")",
+        isDataView ? "return typeof(return).init;"d : "return null;"d, ""];
       lengthStr = cPtr ~ "." ~ field.lengthField.dName;
     }
     else if (field.fixedSize != ArrayNotFixed) // Array is a fixed size?
@@ -1316,6 +1373,20 @@ final class Structure : TypeNode
             ~ field.dName ~ "[i];", "return _retval;"];
         else if (field.fixedSize != ArrayNotFixed)
           lines ~= "return *cast(" ~ field.fullDType ~ "*)&" ~ cPtr ~ "." ~ field.dName ~ ";";
+        else if (isDataView)
+        {
+          auto viewElem = viewMode == ViewMode.ReadOnly ? ("const("d ~ elemType.fullDType ~ ")"d) : elemType.fullDType;
+          auto viewType = "gid.core.wrap.DataView!("d ~ viewElem ~ ")"d;
+          lines ~= "return " ~ viewType ~ "((cast(" ~ viewElem ~ "*)" ~ cPtr ~ "." ~ field.dName
+            ~ ")[0 .. " ~ lengthStr ~ "], this);";
+        }
+        else if (viewMode == ViewMode.Direct)
+        {
+          if (elemType.kind.among(Struct, Enum, Flags) || field.cType.startsWith("const"))
+            lines ~= "return (cast(" ~ elemType.fullDType ~ "*)" ~ cPtr ~ "." ~ field.dName ~ ")[0 .. " ~ lengthStr ~ "];";
+          else
+            lines ~= "return " ~ cPtr ~ "." ~ field.dName ~ "[0 .. " ~ lengthStr ~ "];";
+        }
         else if (elemType.kind == Struct) // D Struct types have the C layout
           lines ~= "return (cast(" ~ elemType.fullDType ~ "*)" ~ cPtr ~ "." ~ field.dName ~ ")[0 .. " ~ lengthStr
             ~ "].dup;";
@@ -1873,6 +1944,8 @@ final class Structure : TypeNode
   dstring copyFunction; /// Record/Union copy function (not seen in the wild, but defined in gir-1.2.rnc - we use it via XML patching)
   dstring freeFunction; /// Record/Union free function (not seen in the wild, but defined in gir-1.2.rnc - we use it via XML patching)
   dstring initFunction; /// Custom "gid-init-function" attribute: initializes a new C allocated (cAllocated) Wrap structure
+  dstring viewAttr; /// Custom "gid-view" attribute: "0", "1"/"readonly", "writable", or "direct"
+  bool isMapScopeTarget; /// true if this structure is the target of an active gid-unmap (MapScope) function
 }
 
 /// Type of structure

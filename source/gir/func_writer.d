@@ -15,10 +15,11 @@ import utils;
 /// Function writer class
 class FuncWriter
 {
-  this(Func func, ModuleType moduleType = ModuleType.Normal)
+  this(Func func, ModuleType moduleType = ModuleType.Normal, bool viewCompanion = false)
   {
     this.func = func;
     this.moduleType = moduleType;
+    this.viewCompanion = viewCompanion;
     preCall = new LineTracker;
     postCall = new LineTracker;
     process();
@@ -34,7 +35,19 @@ class FuncWriter
 
     if (!func.isStatic) // Check for conflicting method in ancestor if not a static method
     {
-      conflictClass = func.findMethodConflict(null, conflictConforms);
+      if (!viewCompanion)
+        conflictClass = func.findMethodConflict(null, conflictConforms);
+      else
+      {
+        auto parentConflict = func.findMethodConflict(null, conflictConforms);
+        if (parentConflict)
+        {
+          auto ancestorFn = cast(Func)parentConflict.dMethodHash.get(func.dName, null);
+          if (ancestorFn && ancestorFn.hasViewCompanion
+              && ancestorFn.effectiveReturnViewMode == func.effectiveReturnViewMode)
+            conflictClass = parentConflict;
+        }
+      }
 
       if (conflictClass && !conflictConforms)
         conflictClass.dType(); // Resolve D type to add it to the active ImportManager
@@ -112,6 +125,8 @@ class FuncWriter
 
     if (func.isCtor)
       decl ~= "this(";
+    else if (viewCompanion)
+      decl ~= func.viewMethodName ~ "(";
     else if (func.shadowsFunc)
       decl ~= func.shadowsFunc.dName ~ "(";
     else
@@ -275,12 +290,25 @@ class FuncWriter
   {
     auto retVal = func.returnVal;
     auto elemType = retVal.elemTypes[0];
-    auto retType = elemType.dType == "char" ? "string" : (elemType.fullDType ~ "[]"); // Use string for char[] with length
+    auto viewMode = func.effectiveReturnViewMode;
+    auto isDirect = !viewCompanion && viewMode == ViewMode.Direct;
+    dstring viewElem;
+    dstring retType;
+
+    if (viewCompanion)
+    {
+      viewElem = viewMode == ViewMode.ReadOnly ? ("const("d ~ elemType.fullDType ~ ")"d) : elemType.fullDType;
+      retType = "gid.core.wrap.DataView!("d ~ viewElem ~ ")"d;
+    }
+    else if (isDirect)
+      retType = elemType.dType == "char" ? "const(char)[]"d : (elemType.fullDType ~ "[]");
+    else
+      retType = elemType.dType == "char" ? "string" : (elemType.fullDType ~ "[]"); // Use string for char[] with length
 
     decl ~= retType ~ " ";
     preCall ~= retVal.cType ~ " _cretval;";
     call ~= "_cretval = ";
-    postCall ~= (elemType.dType == "char" ? "string" : (elemType.fullDType ~ "[]")) ~ " _retval;";
+    postCall ~= retType ~ " _retval;";
 
     dstring lengthStr;
 
@@ -304,7 +332,16 @@ class FuncWriter
     else
       assert(0, "Function '" ~ func.fullDName.to!string ~ "' return array has indeterminate length"); // This should be prevented by defs.fixupRepos()
 
-    final switch (elemType.kind) with (TypeKind)
+    if (viewCompanion)
+    {
+      postCall ~= "_retval = " ~ retType ~ "((cast(" ~ viewElem ~ "*)_cretval)[0 .. " ~ lengthStr ~ "], this);";
+    }
+    else if (isDirect)
+    {
+      auto directElem = elemType.dType == "char" ? "const(char)"d : elemType.fullDType;
+      postCall ~= "_retval = (cast(" ~ directElem ~ "*)_cretval)[0 .. " ~ lengthStr ~ "];";
+    }
+    else final switch (elemType.kind) with (TypeKind)
     {
       case TypeKind.Basic, TypeKind.BasicAlias:
         if (elemType.dType == "bool")
@@ -1159,13 +1196,15 @@ class FuncWriter
     else if (!isStatic && conflictClass)
     {
       if (!conflictConforms) // Not-identical methods get aliased
-        writer ~= ["alias "d ~ func.dName ~ " = " ~ conflictClass.fullDType ~ "."
-          ~ func.dName ~ ";", ""];
+      {
+        auto aliasName = viewCompanion ? func.viewMethodName : func.dName;
+        writer ~= ["alias "d ~ aliasName ~ " = " ~ conflictClass.fullDType ~ "." ~ aliasName ~ ";", ""];
+      }
       else
         overrideStr = "override "; // Conforming methods use override
     }
 
-    writer ~= func.genDocs;
+    writer ~= viewCompanion ? func.genViewDocs : func.genDocs;
 
     if (moduleType == ModuleType.Iface && !isStatic) // Interface module and not a static method? (Static methods are implemented in the interface below)
     {
@@ -1239,6 +1278,7 @@ class FuncWriter
 
   Func func; /// The function object being written
   ModuleType moduleType; /// Module type being written
+  bool viewCompanion; /// true when writing a companion "...View" DataView method
   Structure conflictClass; /// Set to an ancestor class that has a conflicting method
   bool conflictConforms; /// Set to true if the conflicting method conforms to func (override vs alias)
   dstring decl; /// Function declaration

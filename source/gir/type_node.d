@@ -713,6 +713,45 @@ enum Ownership
 
 immutable dstring[] OwnershipValues = ["none", "container", "full"];
 
+/// Data view mode for array fields and return values (custom "gid-view" definitions attribute)
+enum ViewMode
+{
+  Unset, /// Not set (inherit from structure or default to copying)
+  None, /// Explicitly disabled ("0"): copy array with .dup
+  ReadOnly, /// Companion ...View returning gid.core.wrap.DataView!(const(T)) ("1" or "readonly")
+  Writable, /// Companion ...View returning gid.core.wrap.DataView!T ("writable")
+  Direct, /// Primary accessor returns direct slice without .dup ("direct")
+}
+
+/// Parse a custom "gid-view" attribute value; returns ViewMode.Unset if empty, throws on invalid value
+ViewMode parseViewAttr(dstring attr)
+{
+  switch (attr)
+  {
+    case "": return ViewMode.Unset;
+    case "0": return ViewMode.None;
+    case "1", "readonly": return ViewMode.ReadOnly;
+    case "writable": return ViewMode.Writable;
+    case "direct": return ViewMode.Direct;
+    default:
+      throw new Exception("Invalid 'gid-view' value '" ~ attr.to!string
+        ~ "' (expected 0, 1, readonly, writable, or direct)");
+  }
+}
+
+/// Returns true if a TypeNode is a dynamic array whose element type can be sliced directly without element conversion
+bool isViewCompatibleArray(TypeNode node)
+{
+  if (node.kind != TypeKind.Container || node.containerType != ContainerType.Array
+      || node.fixedSize != ArrayNotFixed || node.elemTypes.length == 0)
+    return false;
+
+  auto elemType = node.elemTypes[0];
+
+  with (TypeKind) return elemType.kind.among(Basic, BasicAlias, Enum, Flags, StructAlias, Struct, Pointer) != 0
+    && elemType.dType != "bool";
+}
+
 /// Kind of a type
 enum TypeKind
 {
@@ -1252,4 +1291,18 @@ unittest
   assert(ArrayLengthReturn == -1);
   assert(ArrayLengthUnset == -2);
   assert(ArrayLengthCaller == -3);
+}
+
+unittest
+{
+  import std.exception : assertThrown;
+
+  assert(parseViewAttr("") == ViewMode.Unset);
+  assert(parseViewAttr("0") == ViewMode.None);
+  assert(parseViewAttr("1") == ViewMode.ReadOnly);
+  assert(parseViewAttr("readonly") == ViewMode.ReadOnly);
+  assert(parseViewAttr("writable") == ViewMode.Writable);
+  assert(parseViewAttr("direct") == ViewMode.Direct);
+  assertThrown(parseViewAttr("invalid"));
+  assertThrown(parseViewAttr("2"));
 }

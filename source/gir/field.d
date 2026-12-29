@@ -60,6 +60,7 @@ final class Field : TypeNode
     private_ = node.get("private") == "1";
     owned = node.get("owned", "0") == "1";
     bits = node.attrTo!ubyte("bits", 0);
+    viewAttr = node.get("gid-view"); // Custom gid attribute set by def rule (see ViewMode)
   }
 
   protected override void fixup()
@@ -214,6 +215,45 @@ final class Field : TypeNode
       else
         throw new Exception("Field callback type is disabled");
     }
+
+    auto mode = parseViewAttr(viewAttr);
+    if (mode.among(ViewMode.ReadOnly, ViewMode.Writable, ViewMode.Direct))
+    {
+      if (!isViewCompatibleArray(this))
+        throw new Exception("'gid-view' requires a dynamic array field with a compatible element type");
+
+      auto st = cast(Structure)parent;
+      if (mode.among(ViewMode.ReadOnly, ViewMode.Writable))
+      {
+        if (!st || st.kind == TypeKind.Struct)
+          throw new Exception("'gid-view' companion view requires a class wrapper structure");
+        if (st.hasMemberName(dName ~ "View"))
+          throw new Exception("'gid-view' companion property '" ~ (dName ~ "View").to!string
+            ~ "' collides with existing member");
+      }
+    }
+  }
+
+  /// Effective data view mode for this field (combining explicit gid-view and struct-level / MapScope default)
+  @property ViewMode effectiveViewMode()
+  {
+    auto mode = parseViewAttr(viewAttr);
+    if (mode != ViewMode.Unset)
+      return mode;
+
+    auto st = cast(Structure)parent;
+    if (!st)
+      return ViewMode.None;
+
+    auto stMode = st.effectiveViewMode;
+    if (stMode == ViewMode.None || !isViewCompatibleArray(this))
+      return ViewMode.None;
+
+    if (stMode.among(ViewMode.ReadOnly, ViewMode.Writable)
+        && (st.kind == TypeKind.Struct || st.hasMemberName(dName ~ "View")))
+      return ViewMode.None;
+
+    return stMode;
   }
 
   override void toJson(ref JSONValue js)
@@ -242,4 +282,5 @@ final class Field : TypeNode
   bool private_; /// Private field?
   ubyte bits; /// For C bit fields, number of bits occupied for this field in integer type (or 0 if not a bit field)
   bool owned; /// Pointer field value is owned by the structure (gidgen extension: set via definitions, enables setters for non-Wrap structures)
+  dstring viewAttr; /// Custom "gid-view" attribute (definitions): "0", "1"/"readonly", "writable", or "direct"
 }
